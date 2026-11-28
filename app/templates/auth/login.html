@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Entrar — MathLab{% endblock %}
+{% block content %}
+  <section class="auth-shell">
+    <div class="auth-card card">
+      <div class="auth-heading">
+        <span class="brand-mark brand-mark-lg" aria-hidden="true">π</span>
+        <p class="eyebrow">Área de estudo</p>
+        <h1>Entrar no MathLab</h1>
+        <p class="muted">Acesse seu banco de questões e seu histórico local.</p>
+      </div>
+
+      {% if not has_account %}
+        <div class="alert alert-info" role="status">
+          Nenhuma conta cadastrada ainda. Crie a primeira conta com
+          <code>flask --app app create-user SEU_USUARIO</code>.
+        </div>
+      {% endif %}
+
+      {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('auth.login') }}" class="auth-form">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <div class="field">
+          <label for="username">Usuário</label>
+          <input id="username" name="username" type="text" value="{{ username|default('') }}"
+                 autocomplete="username" autocapitalize="none" spellcheck="false"
+                 minlength="3" maxlength="50" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Senha</label>
+          <input id="password" name="password" type="password"
+                 autocomplete="current-password" minlength="8" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+      </form>
+    </div>
+  </section>
+{% endblock %}

@@ -6,14 +6,30 @@ o limite transacional pertence ao chamador.
 """
 
 
-def create(db, question_id, alternative_id, is_correct):
-    """Registra uma tentativa e devolve o id gerado."""
+def create(
+    db, question_id, alternative_id, is_correct,
+    chosen_text=None, correct_text=None,
+):
+    """Registra uma tentativa e devolve o id gerado.
+
+    Os textos são snapshots opcionais para que edições posteriores no gabarito
+    não alterem a forma como a tentativa é exibida no histórico.
+    """
     cursor = db.execute(
         """
-        INSERT INTO attempt (question_id, alternative_id, is_correct)
-        VALUES (?, ?, ?)
+        INSERT INTO attempt (
+            question_id, alternative_id, is_correct,
+            chosen_text_snapshot, correct_text_snapshot
+        )
+        VALUES (?, ?, ?, ?, ?)
         """,
-        (question_id, alternative_id, 1 if is_correct else 0),
+        (
+            question_id,
+            alternative_id,
+            1 if is_correct else 0,
+            chosen_text,
+            correct_text,
+        ),
     )
     return cursor.lastrowid
 
@@ -22,7 +38,8 @@ def get(db, attempt_id):
     """Retorna a tentativa, ou None."""
     return db.execute(
         """
-        SELECT id, question_id, alternative_id, is_correct, created_at
+        SELECT id, question_id, alternative_id, is_correct, created_at,
+               chosen_text_snapshot, correct_text_snapshot
         FROM attempt
         WHERE id = ?
         """,

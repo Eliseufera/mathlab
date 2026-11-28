@@ -60,6 +60,7 @@ def test_subjects_are_listed_alphabetically(db):
     expected = [
         "Álgebra",
         "Aritmética",
+        "Cálculo",
         "Funções",
         "Geometria",
         "Probabilidade e Estatística",

@@ -199,5 +199,5 @@ def test_filters_by_subject_and_difficulty(client, db, make_question):
     combined = client.get(f"/questions?subject={algebra}&difficulty=Dif%C3%ADcil")
     assert "Questão de álgebra".encode() not in combined.data
     assert "Questão de geometria".encode() not in combined.data
-    assert "Nenhuma questão com esse filtro".encode() in combined.data
+    assert "Nenhuma questão encontrada".encode() in combined.data
     assert geometry_question

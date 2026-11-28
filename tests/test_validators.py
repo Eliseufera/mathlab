@@ -33,6 +33,7 @@ def test_valid_form_returns_normalized_data():
     data, errors = _validate(_form())
     assert errors == {}
     assert data["statement"] == "Quanto é 2 + 2?"
+    assert data["explanation"] == ""
     assert data["subject_id"] == 1
     assert data["difficulty"] == "Fácil"
     assert data["alternatives"] == [
@@ -109,3 +110,14 @@ def test_maximum_of_six_alternatives():
         )
     )
     assert "alternatives" in errors
+
+
+def test_explanation_is_optional_and_normalized():
+    data, errors = _validate(_form(explanation="  Some da expressão.  "))
+    assert errors == {}
+    assert data["explanation"] == "Some da expressão."
+
+
+def test_explanation_length_is_limited():
+    _, errors = _validate(_form(explanation="x" * 2001))
+    assert "explanation" in errors

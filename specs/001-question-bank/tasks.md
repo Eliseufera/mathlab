@@ -5,7 +5,7 @@
 - **Base**: [`spec.md`](./spec.md) (RF-001…RF-010, RNF-001…RNF-009, RN-001…RN-008, CA-01…CA-14), [`plan.md`](./plan.md) (alinhado; seções 1–14) e [Constitution v1.0.0](../../.specify/memory/constitution.md) (Princípios I–VI, §3–§8)
 - **Stack (Constitution §3)**: Python + Flask + SQLite + HTML + CSS + JavaScript + **Pytest** + **Git/GitHub**
 - **Repositório**: `C:\Users\Eliseu\mathlab` (Git — Princípio VI); scaffold real `app/` (pacote) + `tests/` na raiz; `instance/` com `*.sqlite` gitignored (dados não versionados)
-- **Status**: Rascunho para revisão humana (Princípios IV/V — supervisão humana obrigatória)
+- **Status**: baseline do MVP implementado e ampliação de 28/11/2026 validada automaticamente; portões de revisão humana ainda pendentes quando indicados.
 
 > **Sem código**: este documento **não implementa código**; apenas divide a implementação em tarefas pequenas e ordenadas por dependência. Nomes de arquivos são indicativos (alinhados ao scaffold real e ao `plan.md`).
 >
@@ -75,7 +75,7 @@
 - **Requisitos**: RNF-003/009; Constitution §4 (integridade), Princípio III; plan §2 (config), D-11.
 - **Conclusão**: Config carregável por ambiente; caminho do DB e secret key definidos; config de teste isola dados; nenhum segredo no Git.
 - **Dependências**: T005.
-- **Status**: [x] Concluída — app/config.py validado (defaults, overrides, DATABASE em instance/, constantes D-03/D-05); SECRET_KEY via env (placeholder dev, sem segredo real).
+- **Status**: [x] Concluída — `app/config.py` validado (defaults e overrides); `SECRET_KEY` vem do ambiente ou de chave aleatória persistida em `instance/.secret_key`, ignorada pelo Git; nenhum segredo real versionado.
 
 ---
 
@@ -131,7 +131,7 @@
 - **Requisitos**: RNF-004; RN-001/005/007; CA-01/09/10; Constitution §4, Princípio II; plan §4–§5, D-02…D-07/D-14/D-15.
 - **Conclusão**: DDL cria todas as tabelas/restrições; FK e CHECKs corretos; índice único parcial garante ≤1 correta; schema coerente com decisões aprovadas.
 - **Dependências**: T002, T008.
-- **Status**: [x] Concluída — `app/schema.sql` com tabelas `subject`, `question`, `alternative`, `attempt`; CHECKs de dificuldade, `is_correct`, posição e texto não vazio (espaços/tab/quebras); FK RESTRICT/CASCADE; índice único parcial `ux_alternative_one_correct`; FK composta `attempt(question_id, alternative_id)`. Validado por `tests/test_schema.py` (11 testes).
+- **Status**: [x] Concluída — schema base com `subject`, `question`, `alternative` e `attempt`; a ampliação acrescentou `app_user` e `app_setting`, comentário e snapshots. CHECKs, FK RESTRICT/CASCADE, índice único parcial e FK composta validados por `tests/test_schema.py` (12 testes).
 
 ### T013 — Inicialização idempotente do banco (`init_db`)
 - **Descrição**: Implementar init de schema a partir de `schema.sql`, idempotente, criando `instance/` se necessário. Integrar ao app factory e ao setup de testes.
@@ -139,7 +139,7 @@
 - **Requisitos**: RNF-004/008; Constitution §4; plan §1/§7, D-17 (migração simples no MVP).
 - **Conclusão**: `init_db` cria o schema uma vez e pode ser reexecutado sem erro; DB de teste inicializável; dados em `instance/` (gitignored).
 - **Dependências**: T012.
-- **Status**: [x] Concluída — `db.init_db()` lê `schema.sql` em UTF-8, executa seed e faz um único commit; `create_app` chama `db.ensure_db()` no contexto de aplicação; CLI `flask init-db` executado duas vezes sem erro (6 assuntos, sem duplicar).
+- **Status**: [x] Concluída — `db.init_db()` lê `schema.sql` em UTF-8, executa seed/migrações e faz um único commit; `create_app` chama `db.ensure_db()` no contexto de aplicação; CLI `flask init-db` reexecutada sem erro (7 assuntos, sem duplicar).
 
 ### T014 — Catálogo de assuntos (seed)
 - **Descrição**: Popular o catálogo simples de `subject` conforme D-04 (lista pré-definida/curta, sem CRUD no MVP). Seed idempotente.
@@ -147,7 +147,7 @@
 - **Requisitos**: RF-004; RN-007; Constitution §6 (escopo MVP); plan §4 (subject), D-04.
 - **Conclusão**: Catálogo de assuntos disponível para classificação/filtro; seed não duplica; nenhum CRUD público de assuntos (salvo aprovação).
 - **Dependências**: T013.
-- **Status**: [x] Concluída — `subject_repo.seed` com `INSERT OR IGNORE` para 6 assuntos; reexecução cria 0 e catálogo vazio é repopulado; sem CRUD público. Testes `test_seed_is_idempotent` e `test_seed_repopulates_an_empty_catalog`.
+- **Status**: [x] Concluída — `subject_repo.seed` com `INSERT OR IGNORE` para 7 assuntos, incluindo Cálculo; reexecução cria 0 e catálogo vazio é repopulado; sem CRUD público. Testes `test_seed_is_idempotent` e `test_seed_repopulates_an_empty_catalog`.
 
 ### T015 — Repositório de questões `question_repo.py`
 - **Descrição**: Acesso a dados de `question` (criar, ler, atualizar, listar/filtrar, excluir) com SQL **parametrizado** e transações. Sem regra de negócio.
@@ -191,7 +191,7 @@
 - **Requisitos**: RN-001/002/007; RNF-005; CA-02/04; Constitution §4 (validar inputs), Princípio II; plan §9, D-03/D-05.
 - **Conclusão**: Entradas inválidas rejeitadas antes de persistir, com mensagens por campo; nenhuma operação inválida altera o banco; validação client-side é apenas conveniência.
 - **Dependências**: T002.
-- **Status**: [x] Concluída — `app/validators.py` valida enunciado, assunto, dificuldade e 2–6 alternativas com exatamente 1 correta; 12 testes em `tests/test_validators.py`.
+- **Status**: [x] Concluída — `app/validators.py` valida enunciado, assunto, dificuldade, comentário e 2–6 alternativas com exatamente 1 correta; 14 testes em `tests/test_validators.py`, incluindo parsing seguro de inteiros.
 
 ### T020 — Service de criação/edição `question_service.py`
 - **Descrição**: Orquestrar validação + persistência atômica de questão e alternativas em **transação**; garantir "exatamente uma correta"; aplicar regras de edição (D-15). Sem conhecimento de HTTP.
@@ -403,7 +403,7 @@
 - **Requisitos**: CA-14; RNF-005; Constitution §4 (proteger integridade), Princípio II; plan §10, R-08.
 - **Conclusão**: Entradas maliciosas armazenadas com segurança e exibidas escapadas (sem executar scripts nem alterar consultas); CSRF ausente/inválido rejeitado; testes passando.
 - **Dependências**: T010, T022, T037.
-- **Status**: [x] Concluída — 6 testes em `tests/test_security.py`: SQL injection, XSS armazenado e CSRF ausente/inválido (CA-14).
+- **Status**: [x] Concluída — 8 testes em `tests/test_security.py`: SQL injection, XSS armazenado, CSRF ausente/inválido/não ASCII e filtros de assunto inválidos (CA-14).
 
 ### T044 — Regressão: matriz CA→teste e suíte verde
 - **Descrição**: Garantir que **cada CA do spec (CA-01…CA-14)** está mapeado a ≥1 teste automatizado; executar a suíte completa e confirmar que passa. Critério de "completo" da Constitution §4.
@@ -411,7 +411,7 @@
 - **Requisitos**: Todos os CA; RNF-008; Constitution §4 (completo = CA + testes), Princípio II/V; plan §10.
 - **Conclusão**: Matriz CA→teste completa (nenhum CA órfão); suíte Pytest integralmente verde; nenhuma tarefa de funcionalidade marcada concluída antes disto.
 - **Dependências**: T038, T039, T040, T041, T042, T043.
-- **Status**: [x] Concluída — suíte completa `119 passed in 28.65s`; matriz CA→teste registrada em `evidencias-testes.md`; nenhum CA órfão.
+- **Status**: [x] Concluída — suíte completa `158 passed in 65.96s`; matriz CA→teste e ampliação registradas em `evidencias-testes.md`; nenhum CA ou AMP-CA órfão.
 
 ### T045 — Evidência de testes versionada no Git
 - **Descrição**: Registrar a evidência de execução da suíte (resultado/relatório) e a matriz CA→teste de forma rastreável no repositório, associada aos commits (Princípio VI). **Commit somente com aprovação explícita.**
@@ -419,7 +419,7 @@
 - **Requisitos**: Constitution Princípio VI (evidência de testes rastreável), §4; plan §10, G1b; RNF-008.
 - **Conclusão**: Evidência de testes e matriz CA→teste versionadas e associadas aos commits; auditoria spec↔implementação↔testes possível. Nenhum commit sem aprovação.
 - **Dependências**: T044, T003.
-- **Status**: [x] Concluída — `specs/001-question-bank/evidencias-testes.md` versionado com ambiente, comando, resultado e matriz CA-01…CA-14.
+- **Status**: [x] Concluída — `specs/001-question-bank/evidencias-testes.md` versionado com ambiente, comando, resultado `158 passed`, matriz CA-01…CA-14, matriz AMP e smoke funcional no navegador.
 
 ### T046 — Checklist manual de UI (desktop + mobile)
 - **Descrição**: Checklist em navegador real: golden path + bordas (sem JS, com JS, filtros, mensagens, feedback, acessibilidade, responsividade desktop+mobile). **Não automatizável neste ambiente** — executar por humano/dev (risco R-11).
@@ -521,9 +521,30 @@
 
 ---
 
+## Ampliação de 28/11/2026 — execução validada
+
+As tarefas abaixo registram a ampliação aprovada em [ampliacao-2026-11-28.md](./ampliacao-2026-11-28.md), sem reescrever o spec original.
+
+| ID | Entrega | Status | Evidência |
+|---|---|---|---|
+| **AMP-T01** | Login local, logout, contas por CLI, chave persistente e proteção das rotas | [x] Concluída | `tests/test_auth.py` (14 testes) e login validado no navegador |
+| **AMP-T02** | Migração aditiva e idempotente do banco legado | [x] Concluída | `tests/test_migrations.py` e schema ampliado |
+| **AMP-T03** | Comentário, busca, ordenação, paginação e duplicação de questões | [x] Concluída | `tests/test_question_improvements.py` (9), `test_validators.py` (14) e formulário validado no navegador |
+| **AMP-T04** | Comentário após a resposta, revisão de erros e snapshots da tentativa | [x] Concluída | `tests/test_history_improvements.py` e fluxo de resposta validado no navegador |
+| **AMP-T05** | Gráfico diário, meta de aproveitamento e exportação CSV filtrada | [x] Concluída | `tests/test_history_improvements.py` e dashboard validado no navegador |
+| **AMP-T06** | Assunto Cálculo e seed idempotente com 12 questões | [x] Concluída | `tests/test_demo_data.py` (3) e banco demo com 18 questões |
+| **AMP-T07** | Smoke funcional no navegador: login, filtro Cálculo, resposta, resultado, histórico e formulário | [x] Concluída | Inspeção da árvore de acessibilidade em desktop; sem captura visual mobile |
+| **AMP-T08** | Roteiro de apresentação e links das specs no README | [x] Concluída | `docs/roteiro-apresentacao.md` e seção “Especificações e apresentação” do README |
+| **AMP-T09** | Checklist visual humano desktop + mobile, com e sem JavaScript | [ ] Pendente | Depende da revisão humana de T046; a suíte automatizada não substitui essa inspeção |
+
+> A validação automatizada consolidada está em [evidencias-testes.md](./evidencias-testes.md). A ratificação formal de D-02…D-17/G1–G6 (T048) e o parecer final (T050) continuam separados da comprovação técnica.
+
+---
+
 ## Nota final
 
-- **Nenhuma tarefa está concluída**: todas **[ ] Pendente**. Marcar **[x]** somente quando o critério de conclusão for atendido **e** os testes relevantes passarem (Constitution §4; Princípio V), com revisão humana.
-- **Nenhum código foi implementado** por este documento; ele apenas planeja a implementação.
-- **O `spec.md` e a Constitution não foram alterados.** Lacunas que afetam o spec (G2/G3/G1c-spec) seguem reportadas no `plan.md` §12.2, aguardando decisão humana item a item.
-- **Decisões que necessitam de aprovação humana** (portão T002): D-02…D-17 (design) e G1–G6 (emendas de conformidade). Detalhadas no `plan.md` §12–§13. Nenhum commit Git sem aprovação explícita (T003/T045/T050).
+- **Status real:** as tarefas marcadas **[x]** têm implementação e evidência registrada; as tarefas **[ ]** permanecem pendentes. A ampliação de 28/11/2026 está validada por 158 testes e smoke funcional no navegador.
+- **Revisões humanas pendentes:** T002/T048 (ratificação formal das decisões e emendas), T036 (ratificação da notação) e T046 (checklist visual desktop + mobile, com e sem JavaScript). T050 depende desses portões.
+- **Nenhum código foi implementado por este documento**; ele registra o planejamento e o resultado das execuções.
+- **O `spec.md` e a Constitution não foram alterados nesta ampliação.** Lacunas que afetam o spec (G2/G3/G1c-spec) seguem reportadas no `plan.md` §12.2, aguardando decisão humana item a item.
+- **Commits:** o usuário autorizou commits na MathLab. Arquivos locais com dados, chaves e credenciais não são versionados; `.specify/memory/constitution.md` e `docs/relatorio-semana-4.md` ficam fora desta entrega.

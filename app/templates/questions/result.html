@@ -53,9 +53,17 @@
       {% endif %}
     </dl>
 
+    {% if question.explanation %}
+      <section class="explanation-box">
+        <h2>Gabarito comentado</h2>
+        <p>{{ question.explanation }}</p>
+      </section>
+    {% endif %}
+
     <div class="detail-actions">
       <a class="btn btn-primary" href="{{ url_for('attempts.answer', question_id=question.id) }}">Responder novamente</a>
       <a class="btn btn-secondary" href="{{ url_for('questions.view', question_id=question.id) }}">Ver questão</a>
+      <a class="btn btn-ghost" href="{{ url_for('history.review_errors') }}">Revisar erros</a>
       <a class="btn btn-ghost" href="{{ url_for('history.index') }}">Ir para o histórico</a>
     </div>
   </article>

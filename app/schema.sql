@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS question (
         CHECK (length(trim(statement, char(9) || char(10) || char(13) || ' ')) > 0),
     subject_id INTEGER NOT NULL,
     difficulty TEXT    NOT NULL CHECK (difficulty IN ('Fácil', 'Médio', 'Difícil')),
+    explanation TEXT,
     created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     FOREIGN KEY (subject_id) REFERENCES subject (id) ON DELETE RESTRICT
@@ -53,6 +54,8 @@ CREATE TABLE IF NOT EXISTS attempt (
     -- Snapshot do resultado no momento da resposta (D-14): editar o
     -- gabarito depois não reescreve o histórico (RN-004).
     is_correct     INTEGER NOT NULL CHECK (is_correct IN (0, 1)),
+    chosen_text_snapshot  TEXT,
+    correct_text_snapshot TEXT,
     created_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     FOREIGN KEY (question_id) REFERENCES question (id) ON DELETE RESTRICT,
     FOREIGN KEY (question_id, alternative_id)
@@ -61,3 +64,17 @@ CREATE TABLE IF NOT EXISTS attempt (
 
 CREATE INDEX IF NOT EXISTS ix_attempt_question ON attempt (question_id);
 CREATE INDEX IF NOT EXISTS ix_attempt_created  ON attempt (created_at);
+
+-- Autenticação local (ampliação de escopo: login por conta criada via CLI).
+-- Não há cadastro público nem credencial padrão.
+CREATE TABLE IF NOT EXISTS app_user (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT    NOT NULL UNIQUE,
+    password_hash TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS app_setting (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);

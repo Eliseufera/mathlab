@@ -5,17 +5,23 @@
 
   <div class="page-head">
     <div>
+      <p class="eyebrow">Banco de questões</p>
       <h1>Questões</h1>
       <p class="muted">
-        {{ questions|length }} quest{{ 'ão' if questions|length == 1 else 'ões' }}
-        {% if selected_subject or selected_difficulty %}no filtro atual{% endif %}
+        {{ total }} quest{{ 'ão' if total == 1 else 'ões' }}
+        {% if selected_subject or selected_difficulty or search %}com os filtros atuais{% endif %}
       </p>
     </div>
     <a class="btn btn-primary" href="{{ url_for('questions.new_question') }}">Nova questão</a>
   </div>
 
-  <form class="card filters" method="get" action="{{ url_for('questions.list_questions') }}">
-    <div class="filters-grid">
+  <form class="card filters" method="get" action="{{ url_for('questions.list_questions') }}" role="search">
+    <div class="filters-grid filters-grid-wide">
+      <div class="field field-span-2">
+        <label for="filter-search">Buscar</label>
+        <input id="filter-search" name="q" type="search" value="{{ search }}"
+               placeholder="Enunciado ou alternativa" maxlength="100">
+      </div>
       <div class="field">
         <label for="filter-subject">Assunto</label>
         <select id="filter-subject" name="subject">
@@ -35,9 +41,18 @@
           {% endfor %}
         </select>
       </div>
+      <div class="field">
+        <label for="filter-sort">Ordenar por</label>
+        <select id="filter-sort" name="sort">
+          <option value="recent" {% if sort == 'recent' %}selected{% endif %}>Mais recentes</option>
+          <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Mais antigas</option>
+          <option value="difficulty" {% if sort == 'difficulty' %}selected{% endif %}>Dificuldade</option>
+          <option value="subject" {% if sort == 'subject' %}selected{% endif %}>Assunto</option>
+        </select>
+      </div>
       <div class="filters-actions">
         <button class="btn btn-secondary" type="submit">Filtrar</button>
-        {% if selected_subject or selected_difficulty %}
+        {% if selected_subject or selected_difficulty or search or sort != 'recent' %}
           <a class="btn btn-ghost" href="{{ url_for('questions.list_questions') }}">Limpar</a>
         {% endif %}
       </div>
@@ -51,6 +66,7 @@
           <div class="badges">
             <span class="badge badge-subject">{{ question.subject_name }}</span>
             <span class="badge badge-{{ diff_class.get(question.difficulty, 'easy') }}">{{ question.difficulty }}</span>
+            {% if question.explanation %}<span class="badge badge-neutral">Com comentário</span>{% endif %}
           </div>
           <p class="question-statement">{{ question.statement }}</p>
           <p class="question-meta">Cadastrada em {{ question.created_at[:10] }}</p>
@@ -68,11 +84,25 @@
         </li>
       {% endfor %}
     </ul>
+
+    {% if pages > 1 %}
+      <nav class="pagination" aria-label="Paginação das questões">
+        {% if page > 1 %}
+          <a class="btn btn-secondary btn-sm"
+             href="{{ url_for('questions.list_questions', page=page-1, **query_args) }}">Anterior</a>
+        {% endif %}
+        <span class="muted">Página {{ page }} de {{ pages }}</span>
+        {% if page < pages %}
+          <a class="btn btn-secondary btn-sm"
+             href="{{ url_for('questions.list_questions', page=page+1, **query_args) }}">Próxima</a>
+        {% endif %}
+      </nav>
+    {% endif %}
   {% else %}
     <div class="card empty-state">
-      {% if selected_subject or selected_difficulty %}
-        <h2>Nenhuma questão com esse filtro</h2>
-        <p class="muted">Ajuste o assunto ou a dificuldade, ou limpe os filtros para ver tudo.</p>
+      {% if selected_subject or selected_difficulty or search %}
+        <h2>Nenhuma questão encontrada</h2>
+        <p class="muted">Tente outro termo ou ajuste os filtros para ver mais resultados.</p>
         <a class="btn btn-secondary" href="{{ url_for('questions.list_questions') }}">Limpar filtros</a>
       {% else %}
         <h2>Seu banco ainda está vazio</h2>

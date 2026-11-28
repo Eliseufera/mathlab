@@ -65,6 +65,23 @@ def test_invalid_csrf_token_is_rejected(client, db):
     assert question_repo.count(db) == 0
 
 
+def test_non_ascii_csrf_token_returns_400_instead_of_500(client, db):
+    with client.session_transaction() as session:
+        session["_csrf_token"] = "token-válido"
+    response = client.post(
+        "/questions",
+        data={"_csrf_token": "inválido"},
+    )
+    assert response.status_code == 400
+
+
+def test_invalid_subject_filters_do_not_raise(client):
+    for route in ("/questions", "/history", "/history/errors", "/history/export"):
+        for value in ("²", "999999999999999999999999999999"):
+            response = client.get(route, query_string={"subject": value})
+            assert response.status_code == 200
+
+
 def test_subject_injection_is_rejected(client, db, csrf):
     response = client.post(
         "/questions",

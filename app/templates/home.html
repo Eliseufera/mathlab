@@ -19,6 +19,9 @@
           <a class="btn btn-light" href="{{ url_for('questions.new_question') }}">Cadastrar primeira questão</a>
         {% endif %}
         <a class="btn btn-ghost-light" href="{{ url_for('history.index') }}">Ver histórico</a>
+        {% if metrics.incorrect %}
+          <a class="btn btn-ghost-light" href="{{ url_for('history.review_errors') }}">Revisar erros</a>
+        {% endif %}
       </div>
     </div>
   </section>
@@ -44,7 +47,7 @@
       <strong class="stat-value">
         {% if metrics.total %}{{ metrics.percent }}%{% else %}—{% endif %}
       </strong>
-      <span class="stat-hint">calculado sobre as tentativas</span>
+      <span class="stat-hint">meta: {{ goal }}%{% if goal_reached %} · atingida{% endif %}</span>
     </article>
   </section>
 
@@ -64,7 +67,7 @@
     <article class="card feature-card">
       <span class="feature-icon" aria-hidden="true">3</span>
       <h2>Acompanhe a evolução</h2>
-      <p>Total de tentativas, acertos, erros e percentual por assunto, sempre a partir do histórico.</p>
+      <p>Total de tentativas, acertos, erros, meta e percentual por assunto, sempre a partir do histórico.</p>
       <a class="btn btn-secondary btn-sm" href="{{ url_for('history.index') }}">Ver desempenho</a>
     </article>
   </section>

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Revisar erros — MathLab{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Aprenda com os erros</p>
+      <h1>Revisão de erros</h1>
+      <p class="muted">Últimas respostas incorretas, com a alternativa correta e o comentário do gabarito.</p>
+    </div>
+    <a class="btn btn-secondary" href="{{ url_for('history.index') }}">Voltar ao histórico</a>
+  </div>
+
+  {% if attempts %}
+    <div class="review-list">
+      {% for attempt in attempts %}
+        <article class="card review-card">
+          <div class="badges">
+            <span class="badge badge-danger">Erro</span>
+            <span class="badge badge-subject">{{ attempt.subject_name }}</span>
+            <span class="badge badge-neutral">{{ attempt.difficulty }}</span>
+          </div>
+          <h2 class="review-statement">{{ attempt.statement }}</h2>
+          <dl class="result-answers">
+            <div class="result-answer is-wrong">
+              <dt>Você marcou</dt>
+              <dd>{{ attempt.chosen_text or '—' }}</dd>
+            </div>
+            <div class="result-answer is-correct">
+              <dt>Resposta correta</dt>
+              <dd>{{ attempt.correct_text or '—' }}</dd>
+            </div>
+          </dl>
+          {% if attempt.explanation %}
+            <div class="explanation-box explanation-box-compact">
+              <h3>Comentário do gabarito</h3>
+              <p>{{ attempt.explanation }}</p>
+            </div>
+          {% else %}
+            <p class="hint">Esta questão ainda não tem comentário do gabarito.</p>
+          {% endif %}
+          <div class="detail-actions">
+            <a class="btn btn-primary btn-sm" href="{{ url_for('attempts.answer', question_id=attempt.question_id) }}">Tentar novamente</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('questions.view', question_id=attempt.question_id) }}">Ver questão</a>
+            <span class="muted review-date">{{ attempt.created_at[:16]|replace('T', ' ') }}</span>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <h2>Nenhum erro para revisar</h2>
+      <p class="muted">Quando houver respostas incorretas, elas aparecerão aqui com o gabarito.</p>
+      <a class="btn btn-primary" href="{{ url_for('questions.list_questions') }}">Praticar questões</a>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -5,6 +5,7 @@ from flask import Blueprint, redirect, render_template, request, url_for
 from ..db import get_db
 from ..repositories import attempt_repo, question_repo
 from ..services import attempt_service, grading_service
+from ..validators import parse_bounded_int
 
 bp = Blueprint("attempts", __name__, url_prefix="/questions")
 
@@ -51,8 +52,9 @@ def submit_answer(question_id):
         return _not_found()
 
     raw = (request.form.get("alternative_id") or "").strip()
+    alternative_id = parse_bounded_int(raw, 1, 2**63 - 1)
     alternatives = question_repo.list_alternatives(db, question_id)
-    if not raw.isdigit():
+    if alternative_id is None:
         return (
             render_template(
                 "questions/answer.html",
@@ -67,7 +69,7 @@ def submit_answer(question_id):
 
     try:
         attempt_id, _result = attempt_service.submit(
-            db, question_id, int(raw)
+            db, question_id, alternative_id
         )
     except grading_service.GradingNotFound:
         return _not_found()
@@ -112,6 +114,10 @@ def result(question_id):
 
     chosen = question_repo.get_alternative(db, attempt["alternative_id"])
     correct = question_repo.get_correct_alternative(db, question_id)
+    if attempt["chosen_text_snapshot"] is not None:
+        chosen = {"text": attempt["chosen_text_snapshot"]}
+    if attempt["correct_text_snapshot"] is not None:
+        correct = {"text": attempt["correct_text_snapshot"]}
     return render_template(
         "questions/result.html",
         question=question,

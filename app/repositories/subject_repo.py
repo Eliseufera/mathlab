@@ -5,6 +5,7 @@ import unicodedata
 DEFAULT_SUBJECTS = (
     "Aritmética",
     "Álgebra",
+    "Cálculo",
     "Geometria",
     "Funções",
     "Trigonometria",

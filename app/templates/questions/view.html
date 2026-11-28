@@ -30,6 +30,13 @@
       {% endfor %}
     </ol>
 
+    {% if question.explanation %}
+      <section class="explanation-box">
+        <h2>Gabarito comentado</h2>
+        <p>{{ question.explanation }}</p>
+      </section>
+    {% endif %}
+
     <dl class="meta-list">
       <div><dt>Cadastrada</dt><dd>{{ question.created_at[:10] }}</dd></div>
       <div><dt>Atualizada</dt><dd>{{ question.updated_at[:10] }}</dd></div>
@@ -38,6 +45,11 @@
     <div class="detail-actions">
       <a class="btn btn-primary" href="{{ url_for('attempts.answer', question_id=question.id) }}">Responder</a>
       <a class="btn btn-secondary" href="{{ url_for('questions.edit_question', question_id=question.id) }}">Editar</a>
+      <form class="inline-form" method="post"
+            action="{{ url_for('questions.duplicate_question', question_id=question.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost" type="submit">Duplicar</button>
+      </form>
       <form class="inline-form" method="post"
             action="{{ url_for('questions.delete_question', question_id=question.id) }}"
             data-confirm="Excluir esta questão? Essa ação não pode ser desfeita.">

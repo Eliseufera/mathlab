@@ -13,7 +13,7 @@ from flask import (
 from ..db import get_db
 from ..repositories import attempt_repo, question_repo, subject_repo
 from ..services import question_service
-from ..validators import validate_question_form
+from ..validators import parse_bounded_int, validate_question_form
 
 bp = Blueprint("questions", __name__, url_prefix="/questions")
 
@@ -35,7 +35,7 @@ def _not_found():
     )
 
 
-def _form_context(db, statement="", subject_id="", difficulty="", rows=None,
+def _form_context(db, statement="", explanation="", subject_id="", difficulty="", rows=None,
                   correct_index=-1, errors=None):
     max_rows = current_app.config["MAX_ALTERNATIVES"]
     if rows is None:
@@ -45,6 +45,7 @@ def _form_context(db, statement="", subject_id="", difficulty="", rows=None,
         "difficulties": current_app.config["DIFFICULTIES"],
         "max_alternatives": max_rows,
         "statement": statement,
+        "explanation": explanation,
         "subject_id": str(subject_id or ""),
         "difficulty": difficulty,
         "rows": rows,
@@ -58,10 +59,15 @@ def _context_from_submission(db, errors):
     while len(texts) < current_app.config["MAX_ALTERNATIVES"]:
         texts.append("")
     raw_correct = (request.form.get("correct_alternative") or "").strip()
-    correct_index = int(raw_correct) if raw_correct.isdigit() else -1
+    correct_index = parse_bounded_int(
+        raw_correct, 0, current_app.config["MAX_ALTERNATIVES"] - 1
+    )
+    if correct_index is None:
+        correct_index = -1
     return _form_context(
         db,
         statement=request.form.get("statement", ""),
+        explanation=request.form.get("explanation", ""),
         subject_id=request.form.get("subject_id", ""),
         difficulty=request.form.get("difficulty", ""),
         rows=[{"text": text} for text in texts],
@@ -79,6 +85,7 @@ def _validate(db):
         config["MAX_STATEMENT_LENGTH"],
         config["MAX_ALTERNATIVE_LENGTH"],
         config["MAX_ALTERNATIVES"],
+        max_explanation=config["MAX_EXPLANATION_LENGTH"],
     )
 
 
@@ -86,16 +93,39 @@ def _validate(db):
 def list_questions():
     db = get_db()
     raw_subject = (request.args.get("subject") or "").strip()
-    subject_id = int(raw_subject) if raw_subject.isdigit() else None
+    subject_id = parse_bounded_int(raw_subject, 1, 2**63 - 1)
     difficulty = (request.args.get("difficulty") or "").strip()
     if difficulty not in current_app.config["DIFFICULTIES"]:
         difficulty = ""
+    search = (request.args.get("q") or "").strip()[:100]
+    sort = (request.args.get("sort") or "recent").strip()
+    if sort not in {"recent", "oldest", "difficulty", "subject"}:
+        sort = "recent"
 
+    per_page = current_app.config["QUESTIONS_PER_PAGE"]
+    total = question_repo.count_filtered(db, subject_id, difficulty, search)
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = max(request.args.get("page", 1, type=int), 1)
+    page = min(page, pages)
     questions = question_repo.list_all(
         db,
         subject_id=subject_id,
         difficulty=difficulty or None,
+        search=search or None,
+        sort=sort,
+        limit=per_page,
+        offset=(page - 1) * per_page,
     )
+    query_args = {
+        key: value
+        for key, value in {
+            "subject": raw_subject,
+            "difficulty": difficulty,
+            "q": search,
+            "sort": sort,
+        }.items()
+        if value and not (key == "sort" and value == "recent")
+    }
     return render_template(
         "questions/list.html",
         questions=questions,
@@ -103,6 +133,12 @@ def list_questions():
         difficulties=current_app.config["DIFFICULTIES"],
         selected_subject=raw_subject,
         selected_difficulty=difficulty,
+        search=search,
+        sort=sort,
+        total=total,
+        page=page,
+        pages=pages,
+        query_args=query_args,
     )
 
 
@@ -177,6 +213,7 @@ def edit_question(question_id):
         **_form_context(
             db,
             statement=question["statement"],
+            explanation=question["explanation"],
             subject_id=question["subject_id"],
             difficulty=question["difficulty"],
             rows=rows,
@@ -221,6 +258,17 @@ def update_question(question_id):
 
     flash("Questão atualizada com sucesso.", "success")
     return redirect(url_for("questions.view", question_id=question_id))
+
+
+@bp.post("/<int:question_id>/duplicate")
+def duplicate_question(question_id):
+    db = get_db()
+    try:
+        new_id = question_service.duplicate(db, question_id)
+    except question_service.QuestionNotFound:
+        return _not_found()
+    flash("Cópia da questão criada.", "success")
+    return redirect(url_for("questions.edit_question", question_id=new_id))
 
 
 @bp.post("/<int:question_id>/delete")

@@ -2,12 +2,19 @@ import os
 
 
 class Config:
-    SECRET_KEY = os.environ.get("SECRET_KEY", "mathlab-dev-secret-key-change-me")
+    SECRET_KEY = os.environ.get("SECRET_KEY")
     DATABASE = os.environ.get("MATHLAB_DATABASE")
     TESTING = False
+    AUTH_REQUIRED = True
 
     DIFFICULTIES = ("Fácil", "Médio", "Difícil")
     MIN_ALTERNATIVES = 2
     MAX_ALTERNATIVES = 6
     MAX_STATEMENT_LENGTH = 2000
+    MAX_EXPLANATION_LENGTH = 2000
     MAX_ALTERNATIVE_LENGTH = 500
+    QUESTIONS_PER_PAGE = 12
+    GOAL_PERCENTAGE = 70
+
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"

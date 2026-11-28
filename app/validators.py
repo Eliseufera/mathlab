@@ -10,12 +10,27 @@ def _text(value):
     return (value or "").strip()
 
 
-def validate_question_form(form, subjects, difficulties, max_statement, max_alternative, max_alternatives):
+def parse_bounded_int(value, minimum, maximum):
+    """Converte apenas dígitos ASCII dentro de um intervalo seguro.
+
+    Retorna ``None`` para entradas vazias, símbolos Unicode, números negativos
+    ou valores fora do limite. O teto padrão de SQLite é 2**63 - 1.
+    """
+    text = (value or "").strip()
+    if not text or not text.isascii() or not text.isdigit():
+        return None
+    number = int(text)
+    if not minimum <= number <= maximum:
+        return None
+    return number
+
+
+def validate_question_form(form, subjects, difficulties, max_statement, max_alternative, max_alternatives, max_explanation=2000):
     """Valida o formulário de questão/alternativas.
 
-    Retorna ``(data, errors)``. ``data`` contém ``statement``, ``subject_id``,
-    ``difficulty`` e ``alternatives`` (lista de ``{"text", "is_correct"}``).
-    ``errors`` é vazio quando a entrada é válida.
+    Retorna ``(data, errors)``. ``data`` contém ``statement``, ``explanation``,
+    ``subject_id``, ``difficulty`` e ``alternatives`` (lista de
+    ``{"text", "is_correct"}``). ``errors`` é vazio quando a entrada é válida.
     """
     errors = {}
     subject_ids = {row["id"] for row in subjects}
@@ -26,6 +41,12 @@ def validate_question_form(form, subjects, difficulties, max_statement, max_alte
     elif len(statement) > max_statement:
         errors["statement"] = (
             f"O enunciado deve ter no máximo {max_statement} caracteres."
+        )
+
+    explanation = _text(form.get("explanation"))
+    if len(explanation) > max_explanation:
+        errors["explanation"] = (
+            f"O comentário deve ter no máximo {max_explanation} caracteres."
         )
 
     subject_id = None
@@ -84,6 +105,7 @@ def validate_question_form(form, subjects, difficulties, max_statement, max_alte
 
     data = {
         "statement": statement,
+        "explanation": explanation,
         "subject_id": subject_id,
         "difficulty": difficulty,
         "alternatives": alternatives,

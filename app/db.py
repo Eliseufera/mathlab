@@ -20,6 +20,38 @@ def close_db(exception=None):
         db.close()
 
 
+def _add_column_if_missing(db, table, column, definition):
+    """Adiciona uma coluna de forma idempotente, tolerando corrida de init."""
+    columns = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
+    if column in columns:
+        return
+    try:
+        db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    except sqlite3.OperationalError as exc:
+        # Outra inicialização pode ter vencido a corrida entre o PRAGMA e o
+        # ALTER. Nesse caso a coluna já existe e a migração pode continuar.
+        if "duplicate column name" not in str(exc).lower():
+            raise
+
+
+def _migrate_schema(db):
+    """Aplica migrações idempotentes necessárias a bancos já existentes.
+
+    ``CREATE TABLE IF NOT EXISTS`` não adiciona colunas novas. Por isso as
+    colunas novas são verificadas antes do ``ALTER TABLE``. A migração
+    preserva questões, alternativas e tentativas já gravadas.
+    """
+    _add_column_if_missing(db, "question", "explanation", "TEXT")
+    _add_column_if_missing(db, "attempt", "chosen_text_snapshot", "TEXT")
+    _add_column_if_missing(db, "attempt", "correct_text_snapshot", "TEXT")
+    db.execute(
+        """
+        INSERT OR IGNORE INTO app_setting (key, value)
+        VALUES ('goal_percentage', '70')
+        """
+    )
+
+
 def init_db():
     """Cria o schema e garante o catálogo de assuntos (idempotente).
 
@@ -32,6 +64,7 @@ def init_db():
         "schema.sql", mode="r", encoding="utf-8"
     ) as schema_file:
         db.executescript(schema_file.read())
+    _migrate_schema(db)
     subject_repo.seed(db)
     db.commit()
 

@@ -25,6 +25,7 @@ def create(db, data):
             data["statement"],
             data["subject_id"],
             data["difficulty"],
+            explanation=data.get("explanation", ""),
         )
         for position, alternative in enumerate(data["alternatives"]):
             question_repo.add_alternative(
@@ -59,6 +60,7 @@ def update(db, question_id, data):
                 data["statement"],
                 data["subject_id"],
                 data["difficulty"],
+                explanation=data.get("explanation", ""),
             )
             # Zera o gabarito antes de aplicar o novo (índice único parcial).
             for alternative in existing:
@@ -95,6 +97,27 @@ def update(db, question_id, data):
         raise
 
     return question_id
+
+
+def duplicate(db, question_id):
+    """Cria uma cópia da questão e de suas alternativas."""
+    question = question_repo.get(db, question_id)
+    if question is None:
+        raise QuestionNotFound(question_id)
+    alternatives = question_repo.list_alternatives(db, question_id)
+    return create(
+        db,
+        {
+            "statement": question["statement"],
+            "explanation": question["explanation"],
+            "subject_id": question["subject_id"],
+            "difficulty": question["difficulty"],
+            "alternatives": [
+                {"text": alt["text"], "is_correct": bool(alt["is_correct"])}
+                for alt in alternatives
+            ],
+        },
+    )
 
 
 def delete(db, question_id):

@@ -12,6 +12,7 @@ def app(tmp_path):
             "TESTING": True,
             "SECRET_KEY": "test-secret-key",
             "DATABASE": str(db_path),
+            "AUTH_REQUIRED": False,
         }
     )
     yield application
@@ -44,7 +45,7 @@ def make_question(db):
     counter = {"n": 0}
 
     def _make(statement=None, subject_id=None, difficulty="Fácil",
-              alternatives=None):
+              alternatives=None, explanation=""):
         counter["n"] += 1
         if statement is None:
             statement = f"Questão de teste {counter['n']}?"
@@ -56,6 +57,7 @@ def make_question(db):
             db,
             {
                 "statement": statement,
+                "explanation": explanation,
                 "subject_id": subject_id,
                 "difficulty": difficulty,
                 "alternatives": [

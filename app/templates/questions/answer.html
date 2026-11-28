@@ -25,6 +25,7 @@
       <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
       <fieldset class="answer-fieldset">
         <legend class="sr-only">Escolha uma alternativa</legend>
+        <p class="hint answer-hint">Selecione uma opção. A correção e o comentário do gabarito aparecem depois da resposta.</p>
         <ul class="answer-options">
           {% for alternative in alternatives %}
             <li>

@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Histórico — MathLab{% endblock %}
 {% block content %}
-  <div class="page-head">
+  <div class="page-head page-head-actions">
     <div>
-      <h1>Histórico de desempenho</h1>
+      <p class="eyebrow">Seu desempenho</p>
+      <h1>Histórico</h1>
       <p class="muted">Métricas calculadas apenas a partir das tentativas registradas.</p>
     </div>
-    <a class="btn btn-primary" href="{{ url_for('questions.list_questions') }}">Responder questões</a>
+    <div class="head-actions">
+      <a class="btn btn-secondary" href="{{ url_for('history.review_errors', **filter_args) }}">Revisar erros</a>
+      <a class="btn btn-secondary" href="{{ url_for('history.export_csv', **filter_args) }}">Exportar CSV</a>
+      <a class="btn btn-primary" href="{{ url_for('questions.list_questions') }}">Responder questões</a>
+    </div>
   </div>
 
   <form class="card filters" method="get" action="{{ url_for('history.index') }}">
@@ -63,8 +68,66 @@
       <strong class="stat-value">
         {% if metrics.total %}{{ metrics.percent }}%{% else %}—{% endif %}
       </strong>
+      <span class="stat-hint">meta: {{ goal }}%</span>
     </article>
   </section>
+
+  <div class="dashboard-grid">
+    <section class="card chart-card" aria-labelledby="evolution-title">
+      <div class="section-head">
+        <div>
+          <h2 id="evolution-title">Evolução recente</h2>
+          <p class="muted">Aproveitamento por dia, nos últimos 14 dias com tentativas.</p>
+        </div>
+      </div>
+      {% if evolution %}
+        <div class="bar-chart" role="img" aria-label="Gráfico do aproveitamento diário">
+          {% for day in evolution %}
+            <div class="bar-column">
+              <span class="bar-value">{{ day.percent }}%</span>
+              <div class="bar-track">
+                <span class="bar-fill {{ 'bar-fill-success' if day.percent >= goal else 'bar-fill-warm' }}"
+                      style="height: {{ day.percent }}%"></span>
+              </div>
+              <span class="bar-label">{{ day.day[5:] }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state empty-state-inline">
+          <h3>Sem dados para o gráfico</h3>
+          <p class="muted">Responda questões para ver sua evolução diária.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card goal-card" aria-labelledby="goal-title">
+      <h2 id="goal-title">Meta de aproveitamento</h2>
+      <div class="goal-ring {{ 'goal-ring-success' if goal_reached else '' }}"
+           style="--goal: {{ metrics.percent if metrics.total else 0 }}; --target: {{ goal }}"
+           role="img" aria-label="Aproveitamento {{ metrics.percent }}%, meta {{ goal }}%">
+        <strong>{{ metrics.percent if metrics.total else 0 }}%</strong>
+      </div>
+      <p class="muted">
+        {% if not metrics.total %}
+          Responda para começar a medir sua meta.
+        {% elif goal_reached %}
+          Meta atingida. Continue praticando para manter a evolução.
+        {% else %}
+          Faltam {{ (goal - metrics.percent)|round(1) }} pontos para atingir a meta.
+        {% endif %}
+      </p>
+      <form method="post" action="{{ url_for('history.update_goal') }}" class="goal-form">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="goal-percentage">Nova meta (%)</label>
+          <input id="goal-percentage" name="goal_percentage" type="number"
+                 min="0" max="100" step="1" value="{{ goal }}" required>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="submit">Salvar meta</button>
+      </form>
+    </section>
+  </div>
 
   {% if by_subject %}
     <section class="card">
@@ -87,7 +150,14 @@
   {% endif %}
 
   <section class="card">
-    <h2>Tentativas recentes</h2>
+    <div class="section-head">
+      <h2>Tentativas recentes</h2>
+      {% if metrics.incorrect %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('history.review_errors', **filter_args) }}">
+          Revisar {{ metrics.incorrect }} erro{{ '' if metrics.incorrect == 1 else 's' }}
+        </a>
+      {% endif %}
+    </div>
     {% if recent %}
       <ul class="attempt-list">
         {% for attempt in recent %}

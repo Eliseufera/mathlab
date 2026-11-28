@@ -24,7 +24,11 @@ def _submitted_token():
 def validate_csrf_token():
     expected = session.get(SESSION_KEY)
     received = _submitted_token()
-    if not expected or not received or not hmac.compare_digest(expected, received):
+    if not expected or not received:
+        abort(400, description="CSRF token ausente ou inválido.")
+    if not hmac.compare_digest(
+        expected.encode("utf-8"), received.encode("utf-8")
+    ):
         abort(400, description="CSRF token ausente ou inválido.")
 
 

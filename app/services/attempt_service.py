@@ -19,6 +19,8 @@ def submit(db, question_id, alternative_id):
             question_id,
             alternative_id,
             result["is_correct"],
+            chosen_text=result["chosen"]["text"],
+            correct_text=result["correct"]["text"],
         )
 
     return attempt_id, result
