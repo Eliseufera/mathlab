@@ -2,7 +2,17 @@
 
 Aplicação web local para cadastrar, organizar e responder questões de matemática de múltipla escolha, com correção automática e histórico de desempenho.
 
-> **Estado atual:** a fundação da aplicação está pronta e validada (configuração, app factory, SQLite com chaves estrangeiras, tratamento de erros, CSRF, autoescape e rota inicial). O fluxo principal do recorte — cadastrar questões, responder, corrigir e consultar histórico — **ainda não está implementado**. As limitações e o bloqueio estão detalhados em [docs/relatorio-semana-6.md](docs/relatorio-semana-6.md#4-limitações-e-bloqueios).
+> **Estado atual:** MVP funcional e validado de ponta a ponta — cadastro, edição e exclusão de questões, filtro por assunto e dificuldade, resposta com correção imediata e histórico com métricas. **119 testes automatizados** passando. As decisões de design em aberto e o que ficou fora do recorte estão em [Decisões e limites](#decisões-e-limites).
+
+## Funcionalidades
+
+- **Banco de questões**: cadastrar, visualizar, editar e excluir questões de múltipla escolha (2 a 6 alternativas, exatamente uma correta).
+- **Classificação**: cada questão tem um assunto (Álgebra, Aritmética, Funções, Geometria, Probabilidade e Estatística, Trigonometria) e um nível de dificuldade (fácil, médio, difícil).
+- **Filtro**: listar questões por assunto e/ou dificuldade, com contagem de resultados.
+- **Prática com feedback imediato**: responder uma questão, ver se acertou na hora, qual era a resposta correta e o gabarito.
+- **Histórico**: acertos, erros, aproveitamento, desempenho por assunto e últimas tentativas, com filtros por assunto, dificuldade e período.
+- **Página inicial**: visão geral do banco (questões cadastradas, tentativas, acertos e aproveitamento).
+- **Interface responsiva**: funciona no desktop e no celular, com layout próprio, sem JavaScript obrigatório.
 
 ## Requisitos
 
@@ -62,7 +72,7 @@ python -m pip install -r requirements.txt
 
 Dependências: **Flask 3.1** e **Pytest 9.2** (versões testadas). Não há Flask-WTF; o CSRF usa a biblioteca padrão, conforme a decisão D-16 e o Princípio III da Constitution.
 
-### 4. Configurar variáveis de ambiente
+### 4. Configurar variáveis de ambiente (opcional)
 
 Nenhuma variável é obrigatória para rodar em desenvolvimento, mas recomenda-se definir uma chave própria:
 
@@ -91,7 +101,17 @@ export SECRET_KEY="troque-por-um-valor-secreto"
 
 > O projeto **não carrega `.env` automaticamente**. Defina as variáveis no shell antes de iniciar a aplicação. O arquivo `.env` está no `.gitignore`; nenhuma chave ou credencial é versionada.
 
-### 5. Executar a aplicação
+### 5. Inicializar o banco
+
+Na primeira execução o banco é criado automaticamente ao subir a aplicação (schema + assuntos padrão). Para criar ou reaplicar o schema de forma explícita:
+
+```bash
+python -m flask --app app init-db
+```
+
+O comando é idempotente: cria as tabelas que faltarem e insere os assuntos padrão sem duplicar.
+
+### 6. Executar a aplicação
 
 ```bash
 python -m flask --app app run
@@ -105,7 +125,7 @@ O servidor embutido do Flask é apenas para desenvolvimento. O modo `--debug` é
 python -m flask --app app run --debug
 ```
 
-### 6. Executar os testes
+### 7. Executar os testes
 
 ```bash
 python -m pytest -q
@@ -114,66 +134,66 @@ python -m pytest -q
 Resultado esperado nesta etapa:
 
 ```text
-...............                                                          [100%]
-15 passed
+119 passed
 ```
+
+## Como usar
+
+1. Abra a aplicação e clique em **Nova questão**.
+2. Preencha o enunciado, escolha o assunto e a dificuldade e cadastre as alternativas marcando a correta.
+3. Em **Questões**, filtre por assunto ou dificuldade e clique em **Responder**.
+4. Escolha uma alternativa e confirme; a correção aparece na hora, com o gabarito.
+5. Em **Histórico**, acompanhe acertos, erros, aproveitamento e o desempenho por assunto.
+
+## Rotas
+
+| Método | Rota | Função |
+|---|---|---|
+| GET | `/` | Página inicial com visão geral |
+| GET | `/questions` | Lista questões (filtros `?subject=` e `?difficulty=`) |
+| POST | `/questions` | Cria questão |
+| GET | `/questions/new` | Formulário de nova questão |
+| GET | `/questions/<id>` | Detalhe da questão |
+| POST | `/questions/<id>` | Atualiza questão |
+| GET | `/questions/<id>/edit` | Formulário de edição |
+| POST | `/questions/<id>/delete` | Exclui questão sem tentativas |
+| GET/POST | `/questions/<id>/answer` | Exibe e processa a resposta |
+| GET | `/questions/<id>/result` | Resultado da tentativa (`?attempt=`) |
+| GET | `/history` | Histórico com filtros e métricas |
 
 ## Banco de dados
 
 - O banco é **SQLite em arquivo**, usando `sqlite3` da biblioteca padrão; não há servidor, usuário ou senha.
 - O caminho padrão é `instance/mathlab.sqlite`. O diretório `instance/` é criado automaticamente e os arquivos `*.sqlite` são ignorados pelo Git.
-- **Ainda não há schema nem migrações nesta etapa.** As tabelas (`subject`, `question`, `alternative`, `attempt`) serão criadas na Fase 3 (`T012`–`T018`) do [plano de tarefas](specs/001-question-bank/tasks.md). Até lá, a conexão é aberta com `PRAGMA foreign_keys = ON`, mas sem tabelas de negócio.
+- Quatro tabelas: `subject`, `question`, `alternative` e `attempt`.
+- Garantias no banco: chaves estrangeiras ativas (`PRAGMA foreign_keys = ON`), `CHECK` de dificuldade e de alternativa correta, índice único parcial garantindo **uma única alternativa correta por questão** e exclusão em cascata das alternativas.
+- Excluir uma questão com tentativas registradas é **bloqueado** (resposta 409), preservando o histórico.
+- Os assuntos padrão são inseridos de forma idempotente na inicialização.
 - Os testes usam um arquivo SQLite temporário por execução, criado pelas fixtures de `tests/conftest.py`.
-
-## O que funciona hoje
-
-- `GET /` responde **200** com a página inicial e navegação.
-- Fábrica `create_app()` com configuração por ambiente e configuração de teste.
-- Conexão SQLite por request, com `PRAGMA foreign_keys = ON` e fechamento no fim do contexto.
-- Páginas de erro para **400, 404, 409 e 500**, com mensagem ao usuário e sem expor stack trace ou SQL.
-- **CSRF** em todos os métodos não seguros (POST, PUT, PATCH, DELETE), com token de sessão.
-- **Autoescape** do Jinja2 habilitado para HTML.
-- 15 testes automatizados cobrindo a fundação.
-
-## Limitações e bloqueios
-
-- Cadastro, edição, exclusão, listagem e filtro de questões: **não implementados**.
-- Resposta, correção automática e histórico: **não implementados**.
-- Os links “Questões” e “Histórico” do menu apontam para rotas que ainda respondem **404**.
-- Schema, seed de assuntos e repositórios: **não implementados** (Fase 3 em diante).
-- Decisão **D-16** (CSRF manual × Flask-WTF) ainda aguarda ratificação formal da dupla; o comportamento está validado, mas a decisão de design segue aberta.
-- Não há autenticação, contas ou múltiplos usuários (fora do MVP, conforme a especificação).
 
 ## Estrutura do projeto
 
 ```text
 app/
-  __init__.py          # create_app()
-  config.py            # configuração por ambiente
-  db.py                # conexão SQLite + PRAGMA foreign_keys
-  errors.py            # handlers 400/404/409/500
-  security.py          # CSRF manual (sessão + hmac)
-  blueprints/          # main, questions, attempts, history
-  templates/           # base, home e página de erro
-  static/css/          # estilo responsivo
+  __init__.py            # create_app(), registro de blueprints e CLI init-db
+  config.py              # configuração por ambiente
+  db.py                  # conexão SQLite + PRAGMA foreign_keys
+  errors.py              # handlers 400/404/409/500
+  security.py            # CSRF manual (sessão + hmac)
+  validators.py          # validação do formulário de questão
+  blueprints/            # main, questions, attempts, history
+  services/              # question, grading, attempt, history
+  repositories/          # question, alternative, attempt, subject
+  templates/             # base, home, questions, history, erro
+  static/css/            # estilo responsivo
+  static/js/             # confirmação, contador e validação de apoio
 tests/
-  conftest.py          # app e client de teste, banco temporário
-  test_app.py          # 7 testes de fábrica/configuração
-  test_backend.py      # 8 testes de rota, banco, CSRF e autoescape
-specs/001-question-bank/  # spec, plan e tasks (SDD)
-.specify/memory/          # Constitution v1.0.0
-docs/                     # relatórios semanais e validação
+  conftest.py            # app, client, db, csrf e fábrica de questões
+  test_*.py              # 119 testes (unitários, serviços, repositórios, rotas)
+specs/001-question-bank/ # spec, plan, tasks e evidências de teste (SDD)
+.specify/memory/         # Constitution v1.0.0
+docs/                    # relatórios semanais e validação
 ```
-
-## A ideia
-
-O MathLab é uma aplicação web local para cadastrar, organizar e responder questões de matemática de múltipla escolha, com correção automática e registro do desempenho. Hoje, quem estuda por conta própria costuma espalhar exercícios entre papel, planilhas e anotações: é difícil revisar por assunto ou dificuldade, não há feedback imediato e não dá para saber se está havendo evolução. O usuário afetado é o estudante que se prepara para provas, e também o professor ou monitor que monta listas de exercícios. A aplicação centraliza o banco de questões, permite filtrar por assunto e dificuldade, corrigir a resposta na hora e consultar o histórico de acertos e erros. O resultado esperado é um ciclo de estudo simples e offline — cadastrar, praticar, receber feedback e enxergar o progresso — sem depender de contas, servidores externos ou conexão com a internet.
-
-## Problema, usuário e resultado esperado
-
-- **Problema:** questões espalhadas em papel e planilhas são difíceis de organizar e filtrar, não oferecem correção automática nem acompanhamento da evolução.
-- **Usuário:** estudante que pratica para provas e professor ou monitor que mantém o banco de questões.
-- **Resultado esperado:** um ciclo único de cadastro, prática com feedback imediato e consulta de desempenho, funcionando localmente e sem infraestrutura externa.
 
 ## Stack tecnológica
 
@@ -196,10 +216,18 @@ O SQLite é o banco embutido da biblioteca padrão do Python: não exige servido
 
 Git e GitHub completam a combinação porque o projeto é conduzido com Spec-Driven Development: Constitution, especificação, plano e tarefas são versionados, e cada mudança permanece rastreável de requisito a commit. Pytest entra como rede de segurança desde o início. O custo de infraestrutura é praticamente zero: a aplicação roda na máquina do usuário, sem serviços externos.
 
+## Decisões e limites
+
+- **Decisões em aberto**: as decisões de design D-02 a D-17 e os gaps G1–G6 estão registrados em [tasks.md](specs/001-question-bank/tasks.md). A D-16 (CSRF manual × Flask-WTF) foi implementada com CSRF manual da biblioteca padrão e segue aguardando ratificação formal da dupla. O comportamento está validado; a ratificação é uma etapa de governança, não de código.
+- **Aprovação humana da interface**: a revisão final de UI (T046) é uma etapa humana e está pendente.
+- **Fora do MVP**: contas, autenticação e múltiplos usuários; banco de dados servidor; deploy em nuvem. A aplicação é local e monousuário por decisão de escopo.
+- **Correção é imediata**, com o gabarito exibido após a resposta. Não há modo "prova" com correção apenas no fim.
+
 ## Validação
 
-- Evidência detalhada, critérios de aceitação cobertos e checklist reproduzível: [docs/relatorio-semana-6.md](docs/relatorio-semana-6.md).
-- Teste do terceiro (clone limpo, venv nova, instalação pelo `requirements.txt`, testes e execução): registrado no mesmo relatório.
+- Evidência de testes e matriz de critérios de aceitação (CA-01 a CA-14): [specs/001-question-bank/evidencias-testes.md](specs/001-question-bank/evidencias-testes.md).
+- Teste do terceiro (clone limpo, venv nova, instalação pelo `requirements.txt`, testes e execução): registrado em [docs/relatorio-semana-6.md](docs/relatorio-semana-6.md).
+- Suíte atual: **119 passed**.
 
 ## Documentação SDD
 
@@ -207,3 +235,4 @@ Git e GitHub completam a combinação porque o projeto é conduzido com Spec-Dri
 - [Especificação](specs/001-question-bank/spec.md)
 - [Plano](specs/001-question-bank/plan.md)
 - [Tarefas](specs/001-question-bank/tasks.md)
+- [Evidências de teste](specs/001-question-bank/evidencias-testes.md)

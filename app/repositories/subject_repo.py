@@ -1,8 +1,6 @@
-"""Repositório de assuntos (catálogo simples, somente leitura no MVP).
+"""Catálogo de assuntos: seed idempotente e leitura (D-04)."""
 
-Decisão D-04: lista pré-definida, sem CRUD público. As funções não abrem
-transação nem fazem commit — o limite transacional é do chamador (service/init).
-"""
+import unicodedata
 
 DEFAULT_SUBJECTS = (
     "Aritmética",
@@ -14,34 +12,40 @@ DEFAULT_SUBJECTS = (
 )
 
 
+def name_sort_key(name):
+    """Ordena ignorando acentos e caixa (Álgebra antes de Geometria)."""
+    decomposed = unicodedata.normalize("NFKD", name)
+    return "".join(
+        char for char in decomposed if not unicodedata.combining(char)
+    ).lower()
+
+
 def seed(db, names=DEFAULT_SUBJECTS):
-    """Insere os assuntos padrão sem duplicar. Retorna quantos foram criados."""
+    """Insere os assuntos que ainda não existem; devolve quantos criou."""
     created = 0
     for name in names:
         cursor = db.execute(
-            "INSERT OR IGNORE INTO subject (name) VALUES (?)",
-            (name,),
+            "INSERT OR IGNORE INTO subject (name) VALUES (?)", (name,)
         )
         created += cursor.rowcount
     return created
 
 
 def list_all(db):
-    """Retorna o catálogo ordenado por nome."""
-    return db.execute("SELECT id, name FROM subject ORDER BY name").fetchall()
+    """Catálogo em ordem alfabética amigável a acentos."""
+    rows = db.execute(
+        "SELECT id, name FROM subject ORDER BY name"
+    ).fetchall()
+    return sorted(rows, key=lambda row: name_sort_key(row["name"]))
 
 
 def get(db, subject_id):
-    """Retorna o assunto pelo id, ou None."""
     return db.execute(
-        "SELECT id, name FROM subject WHERE id = ?",
-        (subject_id,),
+        "SELECT id, name FROM subject WHERE id = ?", (subject_id,)
     ).fetchone()
 
 
 def get_by_name(db, name):
-    """Retorna o assunto pelo nome exato, ou None."""
     return db.execute(
-        "SELECT id, name FROM subject WHERE name = ?",
-        (name,),
+        "SELECT id, name FROM subject WHERE name = ?", (name,)
     ).fetchone()

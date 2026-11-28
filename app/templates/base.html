@@ -3,22 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <title>{% block title %}MathLab{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
 </head>
 <body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
   <header class="site-header">
     <nav aria-label="Navegação principal" class="nav">
-      <a class="brand" href="{{ url_for('main.index') }}">MathLab</a>
+      <a class="brand" href="{{ url_for('main.index') }}">
+        <span class="brand-mark" aria-hidden="true">π</span>
+        <span class="brand-name">MathLab</span>
+      </a>
       <ul class="nav-links">
-        <li><a href="{{ url_for('main.index') }}">Início</a></li>
-        <li><a href="/questions">Questões</a></li>
-        <li><a href="/history">Histórico</a></li>
+        <li>
+          <a href="{{ url_for('main.index') }}"
+             {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>Início</a>
+        </li>
+        <li>
+          <a href="{{ url_for('questions.list_questions') }}"
+             {% if request.endpoint and request.endpoint.startswith('questions.') %}aria-current="page"{% endif %}>Questões</a>
+        </li>
+        <li>
+          <a href="{{ url_for('history.index') }}"
+             {% if request.endpoint == 'history.index' %}aria-current="page"{% endif %}>Histórico</a>
+        </li>
       </ul>
+      <a class="btn btn-primary btn-sm nav-cta" href="{{ url_for('questions.new_question') }}">
+        Nova questão
+      </a>
     </nav>
   </header>
-  <main class="content">
+
+  <main id="conteudo" class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="site-footer">
+    <p>MathLab · banco de questões de matemática · projeto de Eliseu Anacleto</p>
+  </footer>
 </body>
 </html>

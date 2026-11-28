@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Questões — MathLab{% endblock %}
+{% block content %}
+  {% set diff_class = {'Fácil': 'easy', 'Médio': 'medium', 'Difícil': 'hard'} %}
+
+  <div class="page-head">
+    <div>
+      <h1>Questões</h1>
+      <p class="muted">
+        {{ questions|length }} quest{{ 'ão' if questions|length == 1 else 'ões' }}
+        {% if selected_subject or selected_difficulty %}no filtro atual{% endif %}
+      </p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('questions.new_question') }}">Nova questão</a>
+  </div>
+
+  <form class="card filters" method="get" action="{{ url_for('questions.list_questions') }}">
+    <div class="filters-grid">
+      <div class="field">
+        <label for="filter-subject">Assunto</label>
+        <select id="filter-subject" name="subject">
+          <option value="">Todos os assuntos</option>
+          {% for subject in subjects %}
+            <option value="{{ subject.id }}"
+              {% if selected_subject == subject.id|string %}selected{% endif %}>{{ subject.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-difficulty">Dificuldade</label>
+        <select id="filter-difficulty" name="difficulty">
+          <option value="">Todas as dificuldades</option>
+          {% for level in difficulties %}
+            <option value="{{ level }}" {% if selected_difficulty == level %}selected{% endif %}>{{ level }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filters-actions">
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        {% if selected_subject or selected_difficulty %}
+          <a class="btn btn-ghost" href="{{ url_for('questions.list_questions') }}">Limpar</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  {% if questions %}
+    <ul class="question-grid">
+      {% for question in questions %}
+        <li class="card question-card">
+          <div class="badges">
+            <span class="badge badge-subject">{{ question.subject_name }}</span>
+            <span class="badge badge-{{ diff_class.get(question.difficulty, 'easy') }}">{{ question.difficulty }}</span>
+          </div>
+          <p class="question-statement">{{ question.statement }}</p>
+          <p class="question-meta">Cadastrada em {{ question.created_at[:10] }}</p>
+          <div class="card-actions">
+            <a class="btn btn-primary btn-sm" href="{{ url_for('attempts.answer', question_id=question.id) }}">Responder</a>
+            <a class="btn btn-secondary btn-sm" href="{{ url_for('questions.view', question_id=question.id) }}">Ver</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('questions.edit_question', question_id=question.id) }}">Editar</a>
+            <form class="inline-form" method="post"
+                  action="{{ url_for('questions.delete_question', question_id=question.id) }}"
+                  data-confirm="Excluir esta questão? Essa ação não pode ser desfeita.">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-danger-ghost btn-sm" type="submit">Excluir</button>
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="card empty-state">
+      {% if selected_subject or selected_difficulty %}
+        <h2>Nenhuma questão com esse filtro</h2>
+        <p class="muted">Ajuste o assunto ou a dificuldade, ou limpe os filtros para ver tudo.</p>
+        <a class="btn btn-secondary" href="{{ url_for('questions.list_questions') }}">Limpar filtros</a>
+      {% else %}
+        <h2>Seu banco ainda está vazio</h2>
+        <p class="muted">Cadastre a primeira questão para começar a praticar e registrar tentativas.</p>
+        <a class="btn btn-primary" href="{{ url_for('questions.new_question') }}">Cadastrar questão</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

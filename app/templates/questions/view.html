@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Questão {{ question.id }} — MathLab{% endblock %}
+{% block content %}
+  {% set diff_class = {'Fácil': 'easy', 'Médio': 'medium', 'Difícil': 'hard'} %}
+
+  <nav class="breadcrumb" aria-label="Trilha de navegação">
+    <a href="{{ url_for('questions.list_questions') }}">Questões</a>
+    <span aria-hidden="true">/</span>
+    <span>Questão {{ question.id }}</span>
+  </nav>
+
+  <article class="card question-detail">
+    <div class="badges">
+      <span class="badge badge-subject">{{ question.subject_name }}</span>
+      <span class="badge badge-{{ diff_class.get(question.difficulty, 'easy') }}">{{ question.difficulty }}</span>
+      <span class="badge badge-neutral">{{ attempt_count }} tentativa{{ '' if attempt_count == 1 else 's' }}</span>
+    </div>
+
+    <h1 class="question-title">{{ question.statement }}</h1>
+
+    <ol class="alternative-list">
+      {% for alternative in alternatives %}
+        <li class="alternative-item {% if alternative.id == correct_id %}is-correct{% endif %}">
+          <span class="alternative-letter" aria-hidden="true">{{ loop.index }}</span>
+          <span class="alternative-body">{{ alternative.text }}</span>
+          {% if alternative.id == correct_id %}
+            <span class="badge badge-success">Correta</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+
+    <dl class="meta-list">
+      <div><dt>Cadastrada</dt><dd>{{ question.created_at[:10] }}</dd></div>
+      <div><dt>Atualizada</dt><dd>{{ question.updated_at[:10] }}</dd></div>
+    </dl>
+
+    <div class="detail-actions">
+      <a class="btn btn-primary" href="{{ url_for('attempts.answer', question_id=question.id) }}">Responder</a>
+      <a class="btn btn-secondary" href="{{ url_for('questions.edit_question', question_id=question.id) }}">Editar</a>
+      <form class="inline-form" method="post"
+            action="{{ url_for('questions.delete_question', question_id=question.id) }}"
+            data-confirm="Excluir esta questão? Essa ação não pode ser desfeita.">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger-ghost" type="submit">Excluir</button>
+      </form>
+    </div>
+  </article>
+{% endblock %}

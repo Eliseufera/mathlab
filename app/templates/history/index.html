@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Histórico — MathLab{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Histórico de desempenho</h1>
+      <p class="muted">Métricas calculadas apenas a partir das tentativas registradas.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('questions.list_questions') }}">Responder questões</a>
+  </div>
+
+  <form class="card filters" method="get" action="{{ url_for('history.index') }}">
+    <div class="filters-grid filters-grid-wide">
+      <div class="field">
+        <label for="history-subject">Assunto</label>
+        <select id="history-subject" name="subject">
+          <option value="">Todos os assuntos</option>
+          {% for subject in subjects %}
+            <option value="{{ subject.id }}"
+              {% if selected_subject == subject.id|string %}selected{% endif %}>{{ subject.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="history-difficulty">Dificuldade</label>
+        <select id="history-difficulty" name="difficulty">
+          <option value="">Todas as dificuldades</option>
+          {% for level in difficulties %}
+            <option value="{{ level }}" {% if selected_difficulty == level %}selected{% endif %}>{{ level }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="history-from">De</label>
+        <input type="date" id="history-from" name="from" value="{{ date_from }}">
+      </div>
+      <div class="field">
+        <label for="history-to">Até</label>
+        <input type="date" id="history-to" name="to" value="{{ date_to }}">
+      </div>
+      <div class="filters-actions">
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-ghost" href="{{ url_for('history.index') }}">Limpar</a>
+      </div>
+    </div>
+  </form>
+
+  <section class="stats" aria-label="Métricas do histórico">
+    <article class="stat-card">
+      <span class="stat-label">Tentativas</span>
+      <strong class="stat-value">{{ metrics.total }}</strong>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Acertos</span>
+      <strong class="stat-value stat-success">{{ metrics.correct }}</strong>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Erros</span>
+      <strong class="stat-value stat-danger">{{ metrics.incorrect }}</strong>
+    </article>
+    <article class="stat-card stat-highlight">
+      <span class="stat-label">Aproveitamento</span>
+      <strong class="stat-value">
+        {% if metrics.total %}{{ metrics.percent }}%{% else %}—{% endif %}
+      </strong>
+    </article>
+  </section>
+
+  {% if by_subject %}
+    <section class="card">
+      <h2>Desempenho por assunto</h2>
+      <ul class="subject-stats">
+        {% for item in by_subject %}
+          <li>
+            <div class="subject-stats-head">
+              <span>{{ item.name }}</span>
+              <span class="muted">{{ item.correct }}/{{ item.total }} · {{ item.percent }}%</span>
+            </div>
+            <div class="progress" role="img"
+                 aria-label="{{ item.name }}: {{ item.percent }}% de acerto">
+              <span style="width: {{ item.percent }}%"></span>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Tentativas recentes</h2>
+    {% if recent %}
+      <ul class="attempt-list">
+        {% for attempt in recent %}
+          <li class="attempt-item">
+            <span class="badge {{ 'badge-success' if attempt.is_correct else 'badge-danger' }}">
+              {{ 'Acertou' if attempt.is_correct else 'Errou' }}
+            </span>
+            <div class="attempt-body">
+              <a href="{{ url_for('questions.view', question_id=attempt.question_id) }}"
+                 class="attempt-statement">{{ attempt.statement }}</a>
+              <p class="muted attempt-meta">
+                {{ attempt.subject_name }} · {{ attempt.difficulty }} · {{ attempt.created_at[:16]|replace('T', ' ') }}
+                {% if attempt.chosen_text %}· marcou: {{ attempt.chosen_text }}{% endif %}
+              </p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% elif metrics.total %}
+      <p class="muted">Nenhuma tentativa individual para exibir.</p>
+    {% else %}
+      <div class="empty-state empty-state-inline">
+        <h3>Nenhuma tentativa registrada</h3>
+        <p class="muted">Responda uma questão para começar a acompanhar seu desempenho.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('questions.list_questions') }}">Começar a praticar</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

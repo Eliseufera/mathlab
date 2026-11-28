@@ -52,6 +52,12 @@ def list_all(db, subject_id=None, difficulty=None):
     ).fetchall()
 
 
+def count(db):
+    """Quantidade total de questões."""
+    row = db.execute("SELECT COUNT(*) AS total FROM question").fetchone()
+    return row["total"]
+
+
 def update(db, question_id, statement, subject_id, difficulty):
     """Atualiza os campos editáveis. Retorna True se a questão existia."""
     cursor = db.execute(

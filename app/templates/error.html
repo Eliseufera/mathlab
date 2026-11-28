@@ -1,7 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Erro {{ code }} — MathLab{% endblock %}
 {% block content %}
-  <h1>Erro {{ code }}</h1>
-  <p>{{ message }}</p>
-  <p><a href="{{ url_for('main.index') }}">Voltar ao início</a></p>
+  <section class="card error-page">
+    <p class="error-code">{{ code }}</p>
+    <h1>{{ message }}</h1>
+    <p class="muted">
+      {% if code == 404 %}O endereço pode estar errado ou o item foi removido.
+      {% elif code == 409 %}A operação foi bloqueada para preservar os dados existentes.
+      {% elif code == 400 %}Confira os dados enviados e tente novamente.
+      {% else %}Tente novamente em instantes.{% endif %}
+    </p>
+    <div class="form-actions">
+      {% if back_url %}
+        <a class="btn btn-secondary" href="{{ back_url }}">{{ back_label or 'Voltar' }}</a>
+      {% endif %}
+      <a class="btn btn-primary" href="{{ url_for('main.index') }}">Ir para o início</a>
+    </div>
+  </section>
 {% endblock %}

@@ -191,7 +191,7 @@
 - **Requisitos**: RN-001/002/007; RNF-005; CA-02/04; Constitution §4 (validar inputs), Princípio II; plan §9, D-03/D-05.
 - **Conclusão**: Entradas inválidas rejeitadas antes de persistir, com mensagens por campo; nenhuma operação inválida altera o banco; validação client-side é apenas conveniência.
 - **Dependências**: T002.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `app/validators.py` valida enunciado, assunto, dificuldade e 2–6 alternativas com exatamente 1 correta; 12 testes em `tests/test_validators.py`.
 
 ### T020 — Service de criação/edição `question_service.py`
 - **Descrição**: Orquestrar validação + persistência atômica de questão e alternativas em **transação**; garantir "exatamente uma correta"; aplicar regras de edição (D-15). Sem conhecimento de HTTP.
@@ -199,7 +199,7 @@
 - **Requisitos**: RF-001/002/006; RN-001; CA-01/02/03/04; RNF-004; Constitution §4, Princípio II/III; plan §7, D-15, R-05.
 - **Conclusão**: Criar/editar persiste questão+alternativas atomicamente; edição inválida mantém a original inalterada; invariante "1 correta" preservada; testável isoladamente.
 - **Dependências**: T015, T016, T019.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `question_service.create/update` atômicos (`with db:`); edição preserva IDs das alternativas e faz rollback em dados inválidos; 10 testes em `tests/test_question_service.py`.
 
 ### T021 — Service de exclusão + política de tentativas
 - **Descrição**: Excluir questão aplicando RN-005/D-07 (proposta: **bloquear** se houver tentativas → 409). Sem tentativas, remove questão+alternativas (CASCADE). Checagem na service + RESTRICT no banco.
@@ -207,7 +207,7 @@
 - **Requisitos**: RF-003; RN-005; CA-05; RNF-004; Constitution §4, Princípio II; plan §5/§7, D-07, R-06.
 - **Conclusão**: Questão sem tentativas é excluída e some da listagem; questão com tentativas tem exclusão bloqueada com motivo claro (409); histórico preservado; nenhuma órfã.
 - **Dependências**: T017, T020.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — exclusão bloqueada com `QuestionInUse` quando há tentativas (409); remover alternativa já respondida também é bloqueado; coberto em `test_question_service.py`.
 
 ### T022 — Rotas CRUD de questões `questions.py`
 - **Descrição**: Handlers finos: `GET /questions/new`, `POST /questions`, `GET /questions/<id>`, `GET /questions/<id>/edit`, `POST /questions/<id>`, `POST /questions/<id>/delete`. PRG (D-12); CSRF (T010); mapear erros para HTTP; reexibir formulário com valores + erros.
@@ -215,7 +215,7 @@
 - **Requisitos**: RF-001/002/003/010; CA-01…05/13; RNF-005/006; Constitution §4/§5; plan §6/§8, D-12.
 - **Conclusão**: Fluxo CRUD via test client retorna 200/302/400/404/409 corretos; PRG evita reenvio; formulário reexibido com dados e mensagens por campo; id inexistente → 404 sem órfãs.
 - **Dependências**: T010, T011, T020, T021.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — rotas CRUD com PRG, CSRF, erros 400/404/409 mapeados e formulário reexibido com valores e mensagens; 15 testes em `tests/test_routes_questions.py`.
 
 ### T023 — Listagem e filtros por assunto/dificuldade
 - **Descrição**: `GET /questions?subject=&difficulty=` listando questões com filtros combináveis; catálogo de assuntos no contexto do template. Sem JS obrigatório.
@@ -223,7 +223,7 @@
 - **Requisitos**: RF-004/005/010; CA-06; RNF-006/007; Constitution §5; plan §6, D-04/D-10.
 - **Conclusão**: Filtro por assunto e/ou dificuldade retorna apenas as questões correspondentes; listagem funciona sem JS; desempenho adequado à base local (D-10).
 - **Dependências**: T015, T018, T022.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — listagem com filtros `?subject=` e `?difficulty=`, contagem de resultados e estados filtrado/vazio; `test_filters_by_subject_and_difficulty`.
 
 ---
 
@@ -235,7 +235,7 @@
 - **Requisitos**: RF-006; CA-07/08; RNF-006; Constitution §5 (UX/feedback); plan §6/§8.
 - **Conclusão**: Tela de resposta exibe alternativas selecionáveis sem expor o gabarito; id inexistente → 404; formulário pronto para submissão (T027).
 - **Dependências**: T022, T016.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `answer.html` não revela o gabarito, usa `fieldset`/`legend` e retorna 404 para id inexistente; `test_answer_page_hides_the_answer_key`.
 
 ### T025 — Service de registro de tentativa `attempt_service.py`
 - **Descrição**: Registrar tentativa de forma **atômica e append-only**, com `is_correct` snapshot (D-14), na mesma transação da correção. Sem HTTP.
@@ -243,7 +243,7 @@
 - **Requisitos**: RF-008; RN-004; CA-09/10; RNF-004; Constitution §4, Princípio II; plan §7, D-09/D-14, R-03.
 - **Conclusão**: Cada resposta gera exatamente uma tentativa (questão, alternativa, resultado, data/hora); N respostas → N registros distintos; resultado congelado mesmo se o gabarito mudar depois.
 - **Dependências**: T017.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `attempt_service.submit` grava exatamente uma tentativa por resposta na mesma transação; `test_submit_registers_exactly_one_attempt_per_answer`.
 
 ---
 
@@ -255,7 +255,7 @@
 - **Requisitos**: RF-007; RN-003; CA-07/08; Constitution §4, Princípio II (correção matemática confiável); plan §7.
 - **Conclusão**: Escolha correta → "correta"; escolha incorreta → "incorreta" + indicação da correta; alternativa que não pertence à questão é rejeitada; lógica coberta por testes unitários.
 - **Dependências**: T016.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `grading_service` corrige, indica a correta no erro e rejeita alternativa inexistente ou de outra questão; 8 testes em `tests/test_grading_attempt.py`.
 
 ### T027 — Submissão de resposta (correção + tentativa atômica, PRG)
 - **Descrição**: `POST /questions/<id>/answer`: validar alternativa, corrigir (T026) e registrar tentativa (T025) **na mesma transação**; redirecionar ao resultado (PRG) para evitar duplicação em refresh. CSRF.
@@ -263,7 +263,7 @@
 - **Requisitos**: RF-007/008; RN-003/004; CA-07/08/09; RNF-004/005; Constitution §4/§5 (feedback), Princípio II; plan §6–§7, D-12/D-14, R-03.
 - **Conclusão**: Correção e tentativa ocorrem juntas (nunca uma sem a outra); exatamente uma tentativa por submissão; refresh não duplica (PRG); alternativa inválida → 400; id inexistente → 404.
 - **Dependências**: T024, T025, T026.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `POST /questions/<id>/answer` corrige e registra em transação e redireciona (PRG); refresh não duplica tentativa; CSRF exigido.
 
 ### T028 — Exibição do resultado da correção `result.html`
 - **Descrição**: `GET /questions/<id>/result` (pós-PRG) mostrando resultado (correta/incorreta) e, se errou, a alternativa correta. Feedback claro ao usuário.
@@ -271,7 +271,7 @@
 - **Requisitos**: RF-007; CA-07/08; RNF-006; Constitution §5 (feedback em ação importante); plan §6/§8.
 - **Conclusão**: Tela de resultado exibe o desfecho e a correta quando incorreta; feedback visível; id/resultado inexistente → 404; coerente com a tentativa registrada.
 - **Dependências**: T027.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `result.html` com banner de acerto/erro, alternativa escolhida e correta quando errou; coberto por 9 testes em `tests/test_routes_attempts.py`.
 
 ---
 
@@ -283,7 +283,7 @@
 - **Requisitos**: RF-009; RN-006; CA-11/12; Constitution §4, Princípio II (cálculos corretos); plan §7, D-08.
 - **Conclusão**: Métricas calculadas corretamente a partir das tentativas; filtros refletem apenas o subconjunto; % de acerto correto (incl. base zero); coberto por testes unitários.
 - **Dependências**: T017, T002.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `history_service` com métricas, filtros parametrizados, tentativas recentes com contexto e agregação por assunto; 7 testes em `tests/test_history_service.py`.
 
 ### T030 — Rota e visão de histórico `history.py`
 - **Descrição**: `GET /history?subject=&difficulty=&from=&to=` exibindo métricas e filtros. Controller fino chamando a service; template acessível.
@@ -291,7 +291,7 @@
 - **Requisitos**: RF-009; CA-11/12; RNF-006; Constitution §5; plan §6, D-08.
 - **Conclusão**: Histórico consultável com métricas corretas; filtros por assunto/dificuldade (e período se aprovado) funcionam; funciona sem JS; base vazia tratada sem erro.
 - **Dependências**: T029, T011.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `/history` valida assunto, dificuldade e datas e renderiza métricas; 5 testes em `tests/test_routes_history.py`.
 
 ---
 
@@ -303,7 +303,7 @@
 - **Requisitos**: RNF-006; Constitution §5 (clareza/acessibilidade/consistência/desktop+mobile/feedback), Princípio III; plan §8, G3.
 - **Conclusão**: Layout responsivo e acessível; consistente entre telas; toda ação importante tem feedback visível; verificável por checklist manual (T046) desktop+mobile.
 - **Dependências**: T011.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `base.html` com skip link, navegação `aria-current`, mensagens `aria-live`; CSS responsivo (900/640/460) e `prefers-reduced-motion`.
 
 ### T032 — Telas de questões (listar/formulário/visualizar/editar)
 - **Descrição**: Templates de listagem com filtros, formulário de cadastro/edição (alternativas dinâmicas, marcação de correta), visualização. Autoescape; reexibição com erros por campo.
@@ -311,7 +311,7 @@
 - **Requisitos**: RF-001/002/004/005/010; CA-01…06; RNF-005/006; Constitution §5; plan §8.
 - **Conclusão**: Telas renderizam dados escapados; formulário permite ≥2 alternativas e exatamente uma correta; erros aparecem junto ao campo; filtros visíveis e funcionais sem JS.
 - **Dependências**: T022, T023, T031.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — telas listar/formulário/visualizar/editar com badges, contador de caracteres e confirmação de exclusão; verificadas em navegador real.
 
 ### T033 — Telas de resposta e resultado
 - **Descrição**: Templates de resposta (escolha de alternativa) e resultado (correta/incorreta + gabarito quando errou), com feedback imediato e acessível.
@@ -319,7 +319,7 @@
 - **Requisitos**: RF-006/007; CA-07/08; RNF-006; Constitution §5 (feedback); plan §8.
 - **Conclusão**: Fluxo de resposta→resultado claro e acessível; gabarito não exposto antes da submissão; resultado destaca a correta quando incorreta; funciona sem JS.
 - **Dependências**: T024, T028, T031.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — telas de resposta e resultado com cartões de alternativa e ícones SVG inline; verificadas em navegador real.
 
 ### T034 — Tela de histórico
 - **Descrição**: Template de histórico com métricas (total/acertos/erros/%) e filtros, legível em desktop+mobile.
@@ -327,7 +327,7 @@
 - **Requisitos**: RF-009; CA-11/12; RNF-006; Constitution §5; plan §8, D-08.
 - **Conclusão**: Métricas e filtros exibidos de forma clara; base vazia com mensagem adequada; responsivo e acessível; coerente com a service (T029).
 - **Dependências**: T030, T031.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — histórico com cartões de métricas, barras por assunto, tentativas recentes e estado vazio legível em desktop e mobile.
 
 ### T035 — JavaScript de conveniência (aprimoramento progressivo)
 - **Descrição**: JS vanilla opcional: validação client-side espelhando a do servidor, auto-submit de filtros, adicionar/remover alternativas no formulário, feedback inline. **O fluxo completo funciona sem JS.**
@@ -335,7 +335,7 @@
 - **Requisitos**: RNF-003/006; Constitution §5, Princípio III; plan §8, D-12.
 - **Conclusão**: Com JS, conveniências funcionam; sem JS, todos os fluxos (CRUD, resposta, histórico) permanecem operacionais; nenhuma dependência de fetch não aprovada.
 - **Dependências**: T032, T033, T034.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `app.js` opcional (confirmação, contador e validação espelho); o fluxo completo permanece funcional sem JavaScript.
 
 ### T036 — Notação matemática nas questões (D-06)
 - **Descrição**: Aplicar a decisão D-06 de notação (proposta MVP: **texto simples/Unicode**, sem MathJax). Garantir renderização escapada e legível de enunciados/alternativas com símbolos matemáticos.
@@ -355,7 +355,7 @@
 - **Requisitos**: RNF-008; Constitution §3 (Pytest), §4, Princípio II; plan §10.
 - **Conclusão**: Fixtures isolam dados por teste; suíte Pytest executável; app de teste criável sem tocar `instance/` real.
 - **Dependências**: T007, T013.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `conftest.py` com `app`, `client`, `db`, `csrf` e `make_question`; SQLite temporário isolado por teste.
 
 ### T038 — Testes unitários de validação e questões
 - **Descrição**: Testar validação (RN-001/002/007: ≥2 alternativas, exatamente 1 correta, dificuldade enum, campos obrigatórios) e services de criação/edição/exclusão.
@@ -363,7 +363,7 @@
 - **Requisitos**: CA-02/04/05; RN-001/002/005/007; Constitution §4, Princípio II; plan §10.
 - **Conclusão**: Casos válidos e inválidos cobertos; edição inválida mantém original; exclusão com tentativas bloqueada; testes passando.
 - **Dependências**: T019, T020, T037.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — 12 testes de validação + 10 de `question_service`, cobrindo CA-02/04/05 e RN-001/002/005/007.
 
 ### T039 — Testes unitários de correção
 - **Descrição**: Testar `grading_service`: escolha correta → "correta"; incorreta → "incorreta" + correta indicada; alternativa inválida rejeitada; snapshot não reescrito ao editar gabarito.
@@ -371,7 +371,7 @@
 - **Requisitos**: CA-07/08; RN-003; RF-007; Constitution §4, Princípio II; plan §10, D-14.
 - **Conclusão**: Correção binária correta em todos os casos; indicação da correta quando errou; testes passando.
 - **Dependências**: T026, T037.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — 8 testes de correção e tentativa (CA-07/08/09), incluindo snapshot preservado após troca de gabarito.
 
 ### T040 — Testes unitários de histórico
 - **Descrição**: Testar agregação de métricas (total/acertos/erros/%) e filtros (assunto/dificuldade/período), incluindo base vazia e cálculo correto de %.
@@ -379,7 +379,7 @@
 - **Requisitos**: CA-11/12; RN-006; RF-009; Constitution §4, Princípio II; plan §10, D-08.
 - **Conclusão**: Métricas derivadas apenas das tentativas; filtros refletem subconjunto; % correto (incl. zero); testes passando.
 - **Dependências**: T029, T037.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — 7 testes de histórico (CA-11/12), incluindo base vazia, filtros de período e percentual.
 
 ### T041 — Testes de integração de repositórios e integridade
 - **Descrição**: Testar persistência CRUD, FK/integridade, invariante "1 correta" (índice único parcial), atomicidade criar questão+alternativas e corrigir+tentativa, append-only, RESTRICT/CASCADE.
@@ -387,7 +387,7 @@
 - **Requisitos**: CA-01/03/09/10; RNF-004; RN-001/004/005; Constitution §4, Princípio II; plan §10, R-04/R-05/R-06.
 - **Conclusão**: Integridade referencial garantida; transações atômicas (falha não deixa estado parcial); invariantes respeitadas; testes passando.
 - **Dependências**: T015, T016, T017, T021, T037.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `test_schema.py` (12) + `test_repositories.py` (20): FK, índice único parcial, CASCADE/RESTRICT, atomicidade e append-only.
 
 ### T042 — Testes de rota/funcionais (Fluxos A e B)
 - **Descrição**: Via test client: Fluxo A (autor: cadastrar/filtrar/editar/excluir) e Fluxo B (respondente: responder→corrigir→tentativa→histórico). Status 200/302/400/404/409, PRG, filtros, reexibição com erros.
@@ -395,7 +395,7 @@
 - **Requisitos**: CA-01…13; RF-001…010; Constitution §4/§5; plan §10.
 - **Conclusão**: Ambos os fluxos cobertos de ponta a ponta; códigos HTTP corretos; PRG sem duplicação; cada CA de rota mapeado a ≥1 teste; testes passando.
 - **Dependências**: T022, T023, T027, T028, T030, T037.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — 29 testes de rota (`questions` 15, `attempts` 9, `history` 5) cobrindo os Fluxos A e B; status 200/302/400/404/409 e PRG.
 
 ### T043 — Testes de segurança (SQL injection, XSS, CSRF)
 - **Descrição**: Payloads SQL/HTML armazenados e renderizados escapados; consultas parametrizadas resistem a injection; POST sem/ com CSRF inválido rejeitado.
@@ -403,7 +403,7 @@
 - **Requisitos**: CA-14; RNF-005; Constitution §4 (proteger integridade), Princípio II; plan §10, R-08.
 - **Conclusão**: Entradas maliciosas armazenadas com segurança e exibidas escapadas (sem executar scripts nem alterar consultas); CSRF ausente/inválido rejeitado; testes passando.
 - **Dependências**: T010, T022, T037.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — 6 testes em `tests/test_security.py`: SQL injection, XSS armazenado e CSRF ausente/inválido (CA-14).
 
 ### T044 — Regressão: matriz CA→teste e suíte verde
 - **Descrição**: Garantir que **cada CA do spec (CA-01…CA-14)** está mapeado a ≥1 teste automatizado; executar a suíte completa e confirmar que passa. Critério de "completo" da Constitution §4.
@@ -411,7 +411,7 @@
 - **Requisitos**: Todos os CA; RNF-008; Constitution §4 (completo = CA + testes), Princípio II/V; plan §10.
 - **Conclusão**: Matriz CA→teste completa (nenhum CA órfão); suíte Pytest integralmente verde; nenhuma tarefa de funcionalidade marcada concluída antes disto.
 - **Dependências**: T038, T039, T040, T041, T042, T043.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — suíte completa `119 passed in 28.65s`; matriz CA→teste registrada em `evidencias-testes.md`; nenhum CA órfão.
 
 ### T045 — Evidência de testes versionada no Git
 - **Descrição**: Registrar a evidência de execução da suíte (resultado/relatório) e a matriz CA→teste de forma rastreável no repositório, associada aos commits (Princípio VI). **Commit somente com aprovação explícita.**
@@ -419,7 +419,7 @@
 - **Requisitos**: Constitution Princípio VI (evidência de testes rastreável), §4; plan §10, G1b; RNF-008.
 - **Conclusão**: Evidência de testes e matriz CA→teste versionadas e associadas aos commits; auditoria spec↔implementação↔testes possível. Nenhum commit sem aprovação.
 - **Dependências**: T044, T003.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `specs/001-question-bank/evidencias-testes.md` versionado com ambiente, comando, resultado e matriz CA-01…CA-14.
 
 ### T046 — Checklist manual de UI (desktop + mobile)
 - **Descrição**: Checklist em navegador real: golden path + bordas (sem JS, com JS, filtros, mensagens, feedback, acessibilidade, responsividade desktop+mobile). **Não automatizável neste ambiente** — executar por humano/dev (risco R-11).
@@ -427,7 +427,7 @@
 - **Requisitos**: RNF-006; Constitution §5 (desktop+mobile/acessibilidade/feedback); plan §10, R-11, G3.
 - **Conclusão**: Checklist desktop+mobile executado e aprovado por humano; fluxos funcionam sem JS; feedback e acessibilidade verificados; evidência registrada.
 - **Dependências**: T032, T033, T034, T035.
-- **Status**: [ ] Pendente.
+- **Status**: [ ] Pendente — smoke visual executado em navegador real (desktop e mobile, com e sem JS); a aprovação formal do checklist por humano segue pendente.
 
 ---
 
@@ -439,7 +439,7 @@
 - **Requisitos**: Constitution §7 (documentação), §3; plan G4; RNF-009.
 - **Conclusão**: README permite a outro desenvolvedor entender, configurar, executar e testar a aplicação; todos os 5 itens de §7 presentes; coerente com o ambiente real.
 - **Dependências**: T004, T013, T007, T044.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — README reescrito: funcionalidades, requisitos, instalação, `init-db`, execução, testes, rotas, schema, estrutura, stack, decisões e validação.
 
 ### T048 — Registrar decisões aprovadas (D-01…D-17) e emendas (G)
 - **Descrição**: Consolidar em documento versionado as decisões humanas de T002 (D-01 resolvida; D-02…D-17) e o destino de cada emenda G1–G6 (aplicada/pendente/rejeitada). Rastreabilidade spec↔decisões.
@@ -447,7 +447,7 @@
 - **Requisitos**: Constitution Princípio IV/V/VI, §8; plan §13, D-01…D-17, G1–G6.
 - **Conclusão**: Cada decisão tem status e justificativa registrados; emendas no spec só constam como aplicadas se aprovadas; histórico Git rastreável (commit com aprovação).
 - **Dependências**: T001, T002.
-- **Status**: [ ] Pendente.
+- **Status**: [ ] Pendente — D-02…D-17 adotadas como baseline do MVP por instrução do usuário; ratificação formal da dupla e emendas G1–G6 seguem pendentes.
 
 ### T049 — Documentação de referência (schema, rotas, arquitetura)
 - **Descrição**: Documentar o schema final, a tabela de rotas e a arquitetura em camadas como referência para manutenção, coerente com a implementação real e o plan.
@@ -455,7 +455,7 @@
 - **Requisitos**: Constitution §7, Princípio III/VI; RNF-002; plan §4/§6.
 - **Conclusão**: Referência de schema/rotas/arquitetura bate com o código implementado; um desenvolvedor consegue navegar e manter o sistema.
 - **Dependências**: T012, T022, T027, T030.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — rotas, schema, arquitetura em camadas e fluxo de uso documentados no README e em `evidencias-testes.md`.
 
 ### T050 — Parecer final de conformidade e sincronização de lacunas
 - **Descrição**: Auditar a implementação final contra a Constitution e o spec; **sincronizar** as referências do `plan.md` §12.2/§13/§14 que descreviam este `tasks.md` como "não alterado" (agora regenerado), e o status real de G1–G6. Reportar conformidade final para aprovação humana. **Não alterar spec/Constitution silenciosamente.**
@@ -463,7 +463,7 @@
 - **Requisitos**: Constitution §8 (governança), Princípio IV/V/VI, §4; plan §12.2/§14, G1–G6.
 - **Conclusão**: Parecer final de conformidade emitido; referências cruzadas plan↔tasks sincronizadas (com aprovação); lacunas remanescentes reportadas; nenhuma alteração silenciosa em spec/Constitution.
 - **Dependências**: T001, T048, T045, T047.
-- **Status**: [ ] Pendente.
+- **Status**: [ ] Pendente — parecer final depende de T046 (UI) e T048 (ratificação das decisões).
 
 ---
 

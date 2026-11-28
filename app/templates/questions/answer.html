@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Responder questão {{ question.id }} — MathLab{% endblock %}
+{% block content %}
+  {% set diff_class = {'Fácil': 'easy', 'Médio': 'medium', 'Difícil': 'hard'} %}
+
+  <nav class="breadcrumb" aria-label="Trilha de navegação">
+    <a href="{{ url_for('questions.list_questions') }}">Questões</a>
+    <span aria-hidden="true">/</span>
+    <span>Responder</span>
+  </nav>
+
+  <article class="card question-detail">
+    <div class="badges">
+      <span class="badge badge-subject">{{ question.subject_name }}</span>
+      <span class="badge badge-{{ diff_class.get(question.difficulty, 'easy') }}">{{ question.difficulty }}</span>
+    </div>
+
+    <h1 class="question-title">{{ question.statement }}</h1>
+
+    {% if error %}
+      <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('attempts.submit_answer', question_id=question.id) }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <fieldset class="answer-fieldset">
+        <legend class="sr-only">Escolha uma alternativa</legend>
+        <ul class="answer-options">
+          {% for alternative in alternatives %}
+            <li>
+              <label class="answer-option" for="alternative-{{ alternative.id }}">
+                <input type="radio" id="alternative-{{ alternative.id }}"
+                       name="alternative_id" value="{{ alternative.id }}" required>
+                <span class="alternative-letter" aria-hidden="true">{{ loop.index }}</span>
+                <span class="alternative-body">{{ alternative.text }}</span>
+              </label>
+            </li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Responder e corrigir</button>
+        <a class="btn btn-ghost" href="{{ url_for('questions.view', question_id=question.id) }}">Voltar</a>
+      </div>
+    </form>
+  </article>
+{% endblock %}

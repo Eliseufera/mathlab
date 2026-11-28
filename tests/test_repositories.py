@@ -57,7 +57,15 @@ def test_subject_lookup_by_id_and_name(db):
 
 def test_subjects_are_listed_alphabetically(db):
     names = [row["name"] for row in subject_repo.list_all(db)]
-    assert names == sorted(names)
+    expected = [
+        "Álgebra",
+        "Aritmética",
+        "Funções",
+        "Geometria",
+        "Probabilidade e Estatística",
+        "Trigonometria",
+    ]
+    assert names == expected
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar questão' if mode == 'edit' else 'Nova questão' }} — MathLab{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>{{ 'Editar questão' if mode == 'edit' else 'Nova questão' }}</h1>
+      <p class="muted">Enunciado, classificação e de 2 a {{ max_alternatives }} alternativas com exatamente uma correta.</p>
+    </div>
+  </div>
+
+  {% if errors %}
+    <div class="alert alert-danger" role="alert">
+      <strong>Não foi possível salvar.</strong>
+      Revise os campos destacados abaixo.
+    </div>
+  {% endif %}
+
+  <form class="card form-card" method="post"
+        action="{% if mode == 'edit' %}{{ url_for('questions.update_question', question_id=question.id) }}{% else %}{{ url_for('questions.create_question') }}{% endif %}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="statement">Enunciado</label>
+      <textarea id="statement" name="statement" rows="4" required
+                maxlength="2000"
+                data-counter="statement-counter"
+                aria-describedby="statement-help{% if errors.statement %} statement-error{% endif %}">{{ statement }}</textarea>
+      <div class="field-foot">
+        <span id="statement-help" class="hint">Use texto simples e símbolos Unicode (ex.: ², √, π).</span>
+        <span id="statement-counter" class="hint" aria-hidden="true"></span>
+      </div>
+      {% if errors.statement %}
+        <p class="field-error" id="statement-error">{{ errors.statement }}</p>
+      {% endif %}
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="subject_id">Assunto</label>
+        <select id="subject_id" name="subject_id" required
+                {% if errors.subject_id %}aria-describedby="subject-error"{% endif %}>
+          <option value="">Selecione…</option>
+          {% for subject in subjects %}
+            <option value="{{ subject.id }}" {% if subject_id == subject.id|string %}selected{% endif %}>{{ subject.name }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.subject_id %}
+          <p class="field-error" id="subject-error">{{ errors.subject_id }}</p>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label for="difficulty">Dificuldade</label>
+        <select id="difficulty" name="difficulty" required
+                {% if errors.difficulty %}aria-describedby="difficulty-error"{% endif %}>
+          <option value="">Selecione…</option>
+          {% for level in difficulties %}
+            <option value="{{ level }}" {% if difficulty == level %}selected{% endif %}>{{ level }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.difficulty %}
+          <p class="field-error" id="difficulty-error">{{ errors.difficulty }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <fieldset class="alternatives-fieldset">
+      <legend>Alternativas</legend>
+      <p class="hint">Preencha pelo menos duas e marque a única correta.</p>
+      {% if errors.alternatives %}
+        <p class="field-error" role="alert">{{ errors.alternatives }}</p>
+      {% endif %}
+      {% if errors.correct_alternative %}
+        <p class="field-error" role="alert">{{ errors.correct_alternative }}</p>
+      {% endif %}
+
+      <ol class="alternative-rows" id="alternative-rows">
+        {% for row in rows %}
+          <li class="alternative-row">
+            <span class="alternative-letter" aria-hidden="true">{{ loop.index }}</span>
+            <label class="alternative-correct">
+              <input type="radio" name="correct_alternative" value="{{ loop.index0 }}"
+                     {% if correct_index == loop.index0 %}checked{% endif %}>
+              <span>Correta</span>
+            </label>
+            <input class="alternative-text" type="text" name="alternative_text"
+                   value="{{ row.text }}" maxlength="500"
+                   placeholder="Texto da alternativa {{ loop.index }}"
+                   aria-label="Alternativa {{ loop.index }}">
+          </li>
+        {% endfor %}
+      </ol>
+    </fieldset>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">
+        {{ 'Salvar alterações' if mode == 'edit' else 'Cadastrar questão' }}
+      </button>
+      {% if mode == 'edit' %}
+        <a class="btn btn-ghost" href="{{ url_for('questions.view', question_id=question.id) }}">Cancelar</a>
+      {% else %}
+        <a class="btn btn-ghost" href="{{ url_for('questions.list_questions') }}">Cancelar</a>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

@@ -1,6 +1,71 @@
 {% extends "base.html" %}
 {% block title %}MathLab — Início{% endblock %}
 {% block content %}
-  <h1>MathLab</h1>
-  <p>Banco de questões de matemática de múltipla escolha com correção automática e histórico de desempenho.</p>
+  <section class="hero">
+    <div class="hero-glyphs" aria-hidden="true">
+      <span>π</span><span>√</span><span>∑</span><span>∞</span>
+    </div>
+    <div class="hero-body">
+      <p class="eyebrow">Banco de questões · correção automática</p>
+      <h1>Estude matemática com feedback na hora.</h1>
+      <p class="hero-lead">
+        Cadastre questões de múltipla escolha, filtre por assunto e dificuldade,
+        responda e acompanhe sua evolução — tudo local, sem depender de internet.
+      </p>
+      <div class="hero-actions">
+        {% if total_questions %}
+          <a class="btn btn-light" href="{{ url_for('questions.list_questions') }}">Responder questões</a>
+        {% else %}
+          <a class="btn btn-light" href="{{ url_for('questions.new_question') }}">Cadastrar primeira questão</a>
+        {% endif %}
+        <a class="btn btn-ghost-light" href="{{ url_for('history.index') }}">Ver histórico</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Resumo do seu uso">
+    <article class="stat-card">
+      <span class="stat-label">Questões cadastradas</span>
+      <strong class="stat-value">{{ total_questions }}</strong>
+      <a class="stat-link" href="{{ url_for('questions.list_questions') }}">Ver todas</a>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Tentativas registradas</span>
+      <strong class="stat-value">{{ metrics.total }}</strong>
+      <a class="stat-link" href="{{ url_for('history.index') }}">Ver histórico</a>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Acertos</span>
+      <strong class="stat-value">{{ metrics.correct }}</strong>
+      <span class="stat-hint">{{ metrics.incorrect }} erro{{ '' if metrics.incorrect == 1 else 's' }}</span>
+    </article>
+    <article class="stat-card stat-highlight">
+      <span class="stat-label">Aproveitamento</span>
+      <strong class="stat-value">
+        {% if metrics.total %}{{ metrics.percent }}%{% else %}—{% endif %}
+      </strong>
+      <span class="stat-hint">calculado sobre as tentativas</span>
+    </article>
+  </section>
+
+  <section class="feature-grid" aria-label="O que você pode fazer">
+    <article class="card feature-card">
+      <span class="feature-icon" aria-hidden="true">1</span>
+      <h2>Organize o banco</h2>
+      <p>Enunciado, assunto, dificuldade e de 2 a 6 alternativas com exatamente uma correta.</p>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('questions.new_question') }}">Nova questão</a>
+    </article>
+    <article class="card feature-card">
+      <span class="feature-icon" aria-hidden="true">2</span>
+      <h2>Pratique com filtros</h2>
+      <p>Escolha o assunto e a dificuldade, responda e receba a correção imediatamente.</p>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('questions.list_questions') }}">Abrir questões</a>
+    </article>
+    <article class="card feature-card">
+      <span class="feature-icon" aria-hidden="true">3</span>
+      <h2>Acompanhe a evolução</h2>
+      <p>Total de tentativas, acertos, erros e percentual por assunto, sempre a partir do histórico.</p>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('history.index') }}">Ver desempenho</a>
+    </article>
+  </section>
 {% endblock %}
