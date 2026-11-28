@@ -27,4 +27,9 @@ def create_app(test_config=None):
     app.register_blueprint(attempts.bp)
     app.register_blueprint(history.bp)
 
+    # Schema + catálogo de assuntos garantidos na inicialização (D-17).
+    # DDL usa IF NOT EXISTS e o seed é idempotente, então reexecutar é seguro.
+    with app.app_context():
+        db.ensure_db()
+
     return app

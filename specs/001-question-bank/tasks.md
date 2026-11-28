@@ -131,7 +131,7 @@
 - **Requisitos**: RNF-004; RN-001/005/007; CA-01/09/10; Constitution §4, Princípio II; plan §4–§5, D-02…D-07/D-14/D-15.
 - **Conclusão**: DDL cria todas as tabelas/restrições; FK e CHECKs corretos; índice único parcial garante ≤1 correta; schema coerente com decisões aprovadas.
 - **Dependências**: T002, T008.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `app/schema.sql` com tabelas `subject`, `question`, `alternative`, `attempt`; CHECKs de dificuldade, `is_correct`, posição e texto não vazio (espaços/tab/quebras); FK RESTRICT/CASCADE; índice único parcial `ux_alternative_one_correct`; FK composta `attempt(question_id, alternative_id)`. Validado por `tests/test_schema.py` (11 testes).
 
 ### T013 — Inicialização idempotente do banco (`init_db`)
 - **Descrição**: Implementar init de schema a partir de `schema.sql`, idempotente, criando `instance/` se necessário. Integrar ao app factory e ao setup de testes.
@@ -139,7 +139,7 @@
 - **Requisitos**: RNF-004/008; Constitution §4; plan §1/§7, D-17 (migração simples no MVP).
 - **Conclusão**: `init_db` cria o schema uma vez e pode ser reexecutado sem erro; DB de teste inicializável; dados em `instance/` (gitignored).
 - **Dependências**: T012.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `db.init_db()` lê `schema.sql` em UTF-8, executa seed e faz um único commit; `create_app` chama `db.ensure_db()` no contexto de aplicação; CLI `flask init-db` executado duas vezes sem erro (6 assuntos, sem duplicar).
 
 ### T014 — Catálogo de assuntos (seed)
 - **Descrição**: Popular o catálogo simples de `subject` conforme D-04 (lista pré-definida/curta, sem CRUD no MVP). Seed idempotente.
@@ -147,7 +147,7 @@
 - **Requisitos**: RF-004; RN-007; Constitution §6 (escopo MVP); plan §4 (subject), D-04.
 - **Conclusão**: Catálogo de assuntos disponível para classificação/filtro; seed não duplica; nenhum CRUD público de assuntos (salvo aprovação).
 - **Dependências**: T013.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `subject_repo.seed` com `INSERT OR IGNORE` para 6 assuntos; reexecução cria 0 e catálogo vazio é repopulado; sem CRUD público. Testes `test_seed_is_idempotent` e `test_seed_repopulates_an_empty_catalog`.
 
 ### T015 — Repositório de questões `question_repo.py`
 - **Descrição**: Acesso a dados de `question` (criar, ler, atualizar, listar/filtrar, excluir) com SQL **parametrizado** e transações. Sem regra de negócio.
@@ -155,7 +155,7 @@
 - **Requisitos**: RF-001/002/003/004/005/010; RNF-004/005; Constitution §4, Princípio II/III; plan §2/§7.
 - **Conclusão**: CRUD de questão persiste/recupera corretamente; consultas parametrizadas (sem injection); filtros por assunto/dificuldade funcionam; mapeamento linha↔objeto correto.
 - **Dependências**: T013.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `question_repo` com `create/get/list_all/update/delete`; filtros NULL-safe por assunto e dificuldade; linha com `subject_name`; SQL parametrizado; sem commit (limite transacional no chamador). Testes `test_question_*`.
 
 ### T016 — Repositório de alternativas + invariante "1 correta"
 - **Descrição**: Acesso a `alternative` (CRUD vinculado à questão, ordenação), reforçando a invariante "exatamente uma correta" via índice único parcial + contagem mínima (≥2) em conjunto com a service. Edição no lugar / bloqueio de remoção referenciada conforme D-15.
@@ -163,7 +163,7 @@
 - **Requisitos**: RF-006; RN-001; RNF-004; CA-01/02/04; Constitution §4, Princípio II; plan §4–§5, D-05/D-15, R-04/R-05.
 - **Conclusão**: Persistência de alternativas atômica com a questão; impossible ter 0 ou >1 correta; remoção de alternativa referenciada por tentativa é bloqueada (RESTRICT) ou tratada conforme D-15.
 - **Dependências**: T015, T012.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — CRUD de alternativas com posição automática, ordenação por `position`, update parcial e contagens; índice único parcial impede duas corretas (`IntegrityError`); RESTRICT bloqueia exclusão de alternativa já respondida. Testes `test_alternative_*`, `test_moving_correct_*` e `test_attempted_alternative_cannot_be_deleted`.
 
 ### T017 — Repositório de tentativas `attempt_repo.py`
 - **Descrição**: Acesso a `attempt` (inserir append-only, consultar por questão/filtros). `is_correct` como snapshot (D-14). Sem edição/exclusão pelo usuário (D-09). SQL parametrizado.
@@ -171,7 +171,7 @@
 - **Requisitos**: RF-008/009; RN-004/005; RNF-004; CA-09/10; Constitution §4, Princípio II; plan §4/§7, D-07/D-09/D-14.
 - **Conclusão**: Tentativas inseridas e consultáveis; append-only (sem update/delete exposto); FK RESTRICT impede órfãs; snapshot de resultado preservado.
 - **Dependências**: T013.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `attempt_repo` append-only (`create/get/list_all/list_by_question/count/summary_by_question/summary_overall`; sem update/delete); snapshot `is_correct` preservado após troca de gabarito; FK RESTRICT impede exclusão de questão/alternativa respondida. Testes `test_attempt_*`.
 
 ### T018 — Repositório de assuntos (leitura) `subject_repo.py`
 - **Descrição**: Leitura do catálogo de `subject` para preencher selects de cadastro e filtros. Sem CRUD no MVP (D-04).
@@ -179,7 +179,7 @@
 - **Requisitos**: RF-004; RN-007; Constitution §6; plan §2/§6, D-04.
 - **Conclusão**: Catálogo recuperável para templates/filtros; somente leitura; coerente com o seed de T014.
 - **Dependências**: T014.
-- **Status**: [ ] Pendente.
+- **Status**: [x] Concluída — `subject_repo.list_all` (ordem alfabética), `get` e `get_by_name`; somente leitura, sem CRUD público. Testes `test_subject_lookup_by_id_and_name` e `test_subjects_are_listed_alphabetically`.
 
 ---
 
